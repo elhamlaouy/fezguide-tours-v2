@@ -8,6 +8,10 @@ can read files can use it.
 
 ## Start here
 
+Humans: read **`GETTING-STARTED.md`** first. It lists the accounts, tools and owner information you need, how to install the skill, and the prompt to paste to your agent.
+
+Agents:
+
 1. Read **`SKILL.md`**. It covers the architecture, the decisions to ask the owner, the
    11 phases with their gates, the non-negotiables, and which reference to open when.
 2. Before each phase, open the matching file in `references/`.
@@ -33,6 +37,7 @@ can read files can use it.
 website-cms/
 ├── SKILL.md                     entry point (workflow, gates, rules, file map)
 ├── README.md                    this file
+├── GETTING-STARTED.md           prerequisites, install, first prompt, Cloudflare setup, owner guide
 ├── references/                  01–15: one topic each, read when its phase starts
 ├── templates/                   working code: migration, Worker, schema, SEO, editor client, tests, CI, wrangler.toml
 └── checklists/                  security.md, go-live.md (fill in with evidence)
