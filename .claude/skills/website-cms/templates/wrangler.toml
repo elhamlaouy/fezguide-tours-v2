@@ -1,0 +1,69 @@
+# Copy to the project root. Replace every <PLACEHOLDER>. Nothing here is secret, but keep real emails
+# out of public repos if the owner prefers (they can live in the dashboard as plain-text vars instead).
+name = "<worker-name>"
+main = "worker/index.ts"
+compatibility_date = "2026-10-01"
+# Keep workers.dev only if you need it: the Worker verifies Access itself, so it stays safe, but it is one more host.
+workers_dev = true
+account_id = "<cloudflare-account-id>"
+
+[[d1_databases]]
+binding = "CMS_DB"
+database_name = "<site>-cms"
+database_id = "<d1-database-id>"          # wrangler d1 create <site>-cms
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "CMS_MEDIA"
+bucket_name = "<site>-cms-media"          # private bucket: NO public r2.dev access, NO custom domain
+
+[images]
+binding = "CMS_IMAGES"                    # decodes + re-encodes every upload
+
+[[ratelimits]]
+name = "CMS_PUBLIC_RATE_LIMITER"
+namespace_id = "<unique-integer-1>"       # any integer unique within the account
+simple = { limit = 600, period = 60 }
+
+[vars]
+CANONICAL_ORIGIN = "https://example.com"
+CMS_REDIRECT_HOSTS = "www.example.com"
+CMS_EDITOR_HOSTS = ""                     # e.g. "app.example.com" for an editor-only hostname
+ACCESS_TEAM_DOMAIN = "<team>.cloudflareaccess.com"
+ACCESS_AUD = "<access-application-aud-tag>"
+ACCESS_ALLOWED_EMAILS = "<owner@example.com>,<backup-editor@example.com>"
+CMS_PUBLIC_RATE_LIMIT_REQUIRED = "true"
+# CMS_SLUG_REDIRECTS = '{"old-slug":"page-id"}'
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+# "none" = missing files are real 404s. NEVER "single-page-application" (soft 404s, /.env returns the homepage).
+not_found_handling = "none"
+# The Worker runs first for every page route so it can write SEO; hashed static files skip it.
+run_worker_first = ["/*", "!/assets/*", "!/images/*", "!/fonts/*", "!/favicon.svg"]
+
+# --- Preview deployments: SEPARATE resources for EVERY binding (never point previews at production data). ---
+[previews.vars]
+CANONICAL_ORIGIN = "https://example.com"
+ACCESS_TEAM_DOMAIN = "<team>.cloudflareaccess.com"
+ACCESS_AUD = "<preview-access-application-aud-tag>"
+ACCESS_ALLOWED_EMAILS = "<owner@example.com>"
+CMS_PUBLIC_RATE_LIMIT_REQUIRED = "true"
+
+[[previews.d1_databases]]
+binding = "CMS_DB"
+database_name = "<site>-cms-preview"
+database_id = "<preview-d1-database-id>"
+
+[[previews.r2_buckets]]
+binding = "CMS_MEDIA"
+bucket_name = "<site>-cms-media-preview"
+
+[previews.images]
+binding = "CMS_IMAGES"
+
+[[previews.ratelimits]]
+name = "CMS_PUBLIC_RATE_LIMITER"
+namespace_id = "<unique-integer-2>"
+simple = { limit = 600, period = 60 }
