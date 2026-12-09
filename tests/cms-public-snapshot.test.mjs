@@ -28,7 +28,7 @@ test('HTML omits redundant legacy collections without altering canonical content
   for (const key of keys) assert.equal(output.document.legacy[key].length, 0, `omit duplicate ${key} from public HTML only`);
   assert.deepEqual(output.document.legacy.tours, original.legacy.tours.filter(tour => !original.products.some(product => product.id === tour.id)), 'keep public editorial card metadata not represented in canonical sections');
   assert.deepEqual(original, before, 'never mutate the saved/published source');
-  assert.deepEqual({ ...output.document, legacy: undefined, pages: undefined }, { ...original, legacy: undefined, pages: undefined });
+  assert.deepEqual({ ...output.document, legacy: undefined, pages: undefined, blogPosts: undefined }, { ...original, legacy: undefined, pages: undefined, blogPosts: undefined });
   assert.deepEqual(output.document.pages.map(({ sections, ...page }) => page), original.pages.map(({ sections, ...page }) => page), 'all route metadata remains intact');
   assert.equal(output.document.legacy.siteSettings, undefined, 'the unread archive site settings never enter the HTML bootstrap');
   assert.equal(validateCmsDocument(output.document).valid, true, 'snapshot remains a valid CMS document');
@@ -43,4 +43,20 @@ test('HTML omits redundant legacy collections without altering canonical content
     }
   }
   assert.ok(routes >= 81, 'all existing public localized routes compared');
+});
+
+test('post bodies ship only on blog routes; every other field of every post is kept', () => {
+  const original = createCmsSeed();
+  const post = original.blogPosts.find(item => item.published !== false && original.pages.some(page => page.id === item.id && isPublicPage(original, page)));
+  assert.ok(post && original.blogPosts.every(item => ['en', 'fr', 'es'].some(language => item.content[language])), 'fixture has post bodies');
+  const empty = { en: '', fr: '', es: '' };
+  for (const path of ['/', '/fr', '/es/about', '/food-tours']) {
+    const output = snapshot(original, path).document;
+    assert.deepEqual(output.blogPosts.map(item => item.content), original.blogPosts.map(() => empty), `${path}: post bodies omitted`);
+    assert.deepEqual(output.blogPosts.map(({ content, ...rest }) => rest), original.blogPosts.map(({ content, ...rest }) => rest), `${path}: titles, excerpts, images, dates kept`);
+    assert.equal(validateCmsDocument(output).valid, true, `${path}: still a valid CMS document`);
+  }
+  for (const path of ['/blog', '/fr/blog', pagePath(original, post.id, 'en'), pagePath(original, post.id, 'es')]) {
+    assert.deepEqual(snapshot(original, path).document.blogPosts, original.blogPosts, `${path}: blog routes keep every post body`);
+  }
 });
