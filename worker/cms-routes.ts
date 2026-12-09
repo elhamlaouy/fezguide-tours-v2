@@ -2,7 +2,7 @@ import { consumeCmsRequest } from './cms-request-budget';
 import { withinByteLimit } from '../src/cms/schema';
 import { articleMediaIds } from '../src/cms/article-format';
 import { exportBackup, restoreBackup, orphanDryRun, MAX_BACKUP_BYTES } from './cms-recovery';
-import { MEDIA_KEY_PATTERN, uploadMedia, serveMedia, publishedMediaReferenced, type CmsMediaEnv } from './media';
+import { MEDIA_KEY_PATTERN, PUBLIC_MEDIA_CACHE_CONTROL, uploadMedia, serveMedia, publishedMediaReferenced, type CmsMediaEnv } from './media';
 import { createAccessVerifier, type AccessVerifierOptions, type CmsAccessEnv } from './cms-auth';
 import { CmsError, CmsStore, MAX_DOCUMENT_BYTES, requireVersion, type CmsD1Database, type CmsDocumentValidator } from './cms-store';
 
@@ -234,7 +234,7 @@ export function createCmsHandler(options: CmsHandlerOptions) {
           const published = await readPublicDocument(env.CMS_DB);
           if (!published || !publishedMediaReferenced(published.document, `/media/${mediaKey}`)) throw new CmsError(404, 'not_found');
         }
-        return await serveMedia(mediaKey, request, env);
+        return await serveMedia(mediaKey, request, env, publicMedia ? PUBLIC_MEDIA_CACHE_CONTROL : 'no-store');
       }
       if (publicRoute) {
         const published = await readPublicDocument(env.CMS_DB);

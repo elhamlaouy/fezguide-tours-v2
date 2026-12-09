@@ -210,13 +210,17 @@ export function publishedMediaReferenced(document: object, src: string): boolean
   return referenced(document);
 }
 
-export async function serveMedia(key: string, request: Request, env: CmsMediaEnv): Promise<Response> {
+/** Published uploads: kept only by the visitor's own browser (never a shared cache), for a week. Upload keys are
+ * random and never reused, so the bytes cannot change. Every request that reaches the Worker still rechecks publication. */
+export const PUBLIC_MEDIA_CACHE_CONTROL = 'private, max-age=604800';
+
+export async function serveMedia(key: string, request: Request, env: CmsMediaEnv, cacheControl = 'no-store'): Promise<Response> {
   if (!env.CMS_MEDIA) throw new CmsError(503, 'media_unavailable');
   const object = await env.CMS_MEDIA.get(`uploads/${key}`);
   if (!object) throw new CmsError(404, 'not_found');
   const mime = key.endsWith('.jpg') ? 'image/jpeg' : key.endsWith('.png') ? 'image/png' : 'image/webp';
   if (object.httpMetadata?.contentType !== mime) throw new CmsError(503, 'media_unavailable');
   // Public reads also recheck publication on every request, including after rollback/unpublish.
-  return new Response(request.method === 'HEAD' ? null : object.body, { headers: { 'Content-Type': mime, 'Cache-Control': 'no-store',
+  return new Response(request.method === 'HEAD' ? null : object.body, { headers: { 'Content-Type': mime, 'Cache-Control': cacheControl,
     'X-Content-Type-Options': 'nosniff', 'Cross-Origin-Resource-Policy': 'same-origin', 'Content-Disposition': 'inline' } });
 }

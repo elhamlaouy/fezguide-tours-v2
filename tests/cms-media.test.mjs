@@ -93,7 +93,8 @@ test('public images require live visible references, publication and rollback re
  const {media,previewSrc}=await (await f.upload()).json();
  const doc={schemaVersion:1,pages:[{id:'home',enabled:true,sections:[{enabled:true,image:{mediaId:media.id,alt}}]}],media:[media]};
  await f.store.saveDraft(doc,0,'editor');assert.equal((await f.call(media.src,'GET',undefined,{},false)).status,404);
- await f.store.publish(1,'editor');assert.equal((await f.call(media.src,'GET',undefined,{},false)).status,200);
+ await f.store.publish(1,'editor');const shown=await f.call(media.src,'GET',undefined,{},false);assert.equal(shown.status,200);
+ assert.equal(shown.headers.get('cache-control'),'private, max-age=604800','published uploads: browser-only cache');assert.equal((await f.call(previewSrc)).headers.get('cache-control'),'no-store','editor previews stay uncached');
  const hide=structuredClone(doc);hide.pages[0].enabled=false;await f.store.saveDraft(hide,2,'editor');await f.store.publish(3,'editor');assert.equal((await f.call(media.src,'GET',undefined,{},false)).status,404);assert.equal((await f.call(previewSrc)).status,200);
  await f.store.rollback(2,4,'editor');assert.equal((await f.call(media.src,'GET',undefined,{},false)).status,200);assert.equal(f.objects.size,1);
  const unused={schemaVersion:1,pages:[],media:[media]};await f.store.saveDraft(unused,5,'editor');await f.store.publish(6,'editor');assert.equal((await f.call(media.src,'GET',undefined,{},false)).status,404);
