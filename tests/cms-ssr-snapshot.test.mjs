@@ -251,3 +251,13 @@ test('the Partners page snapshot carries its H1, external card links and canonic
     assert.match(html, new RegExp(`<link rel="canonical" href="${ORIGIN}${path}"`), path);
   }
 });
+
+test('JavaScript browsers see only the header while the app loads; the snapshot stays readable without JavaScript', () => {
+  const css = readFileSync(new URL('../src/ssr-snapshot.css', import.meta.url), 'utf8');
+  const block = /@media \(scripting: enabled\) \{([\s\S]*)\}\s*$/.exec(css)?.[1] ?? '';
+  assert.match(block, /\.ssr-header nav, \.ssr-snapshot main, \.ssr-footer \{ visibility: hidden; \}/);
+  assert.doesNotMatch(block, /display:\s*none/, 'hidden, not removed: layout and text stay in place');
+  // Outside that media query nothing is hidden, so crawlers and no-JS browsers get the full page.
+  assert.doesNotMatch(css.replace(/@media \(scripting: enabled\) \{[\s\S]*$/, ''), /visibility: hidden|display:\s*none/);
+  assert.match(css, /\.ssr-brand::before \{ background: url\(\/favicon\.svg\)/);
+});
