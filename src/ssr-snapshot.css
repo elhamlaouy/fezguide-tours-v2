@@ -1,5 +1,8 @@
-/* Server-rendered text snapshot inside #root (worker/ssr-snapshot.ts). React replaces it on mount, so it
-   mirrors the real shell: same header height, container width, colours and footer, and stays visible. */
+/* Server-rendered text snapshot inside #root (worker/ssr-snapshot.ts). React replaces it on mount.
+   Search engines, AI crawlers and browsers without JavaScript read and see it in full. Browsers that run
+   JavaScript would otherwise flash this plain text layout for a moment before the real design appears, so
+   for them (@media scripting: enabled) only the header with the logo shows, at the real header's size and
+   position, and the content waits invisibly (still in the HTML) until React replaces it. */
 .ssr-snapshot { background: #FAF8F5; color: #1C2524; display: flex; flex-direction: column; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; min-height: 100vh; }
 .ssr-snapshot a { color: inherit; text-decoration: none; }
 .ssr-snapshot ul, .ssr-snapshot ol { list-style: none; margin: 0; padding: 0; }
@@ -7,7 +10,9 @@
 .ssr-header { background: #FAF8F5; border-bottom: 1px solid #E7E2DA; height: 5rem; }
 .ssr-bar { align-items: center; display: flex; gap: 1rem; height: 100%; margin-inline: auto; max-width: 80rem; padding-inline: 1rem; }
 .ssr-brand { align-items: center; display: inline-flex; flex-shrink: 0; font-size: 1.5rem; font-weight: 700; gap: .625rem; letter-spacing: -.025em; white-space: nowrap; }
-.ssr-brand::before { content: ""; display: block; flex-shrink: 0; height: 3rem; width: 2.75rem; }
+.ssr-brand::before { background: url(/favicon.svg) center / contain no-repeat; content: ""; display: block; flex-shrink: 0; height: 3rem; width: 2.75rem; }
+/* "FezGuide" + "Tours" are two spans: no gap between them, like the real logo text. */
+.ssr-brand span + span { margin-inline-start: -.625rem; }
 .ssr-brand span:first-child { color: #005F5A; }
 .ssr-brand span:last-child:not(:first-child) { color: #C84B31; }
 .ssr-header nav { display: flex; flex: 1; gap: 1.5rem; justify-content: flex-end; min-width: 0; overflow-x: auto; scrollbar-width: none; }
@@ -56,3 +61,6 @@
 .ssr-snapshot main .ssr-article figure { margin: .75rem 0; }
 .ssr-snapshot main .ssr-article img { border-radius: .75rem; display: block; height: auto; max-width: 100%; width: 100%; }
 .ssr-snapshot main .ssr-article figcaption { color: #728280; font-size: .75rem; margin-top: .5rem; text-align: center; }
+@media (scripting: enabled) {
+  .ssr-header nav, .ssr-snapshot main, .ssr-footer { visibility: hidden; }
+}
