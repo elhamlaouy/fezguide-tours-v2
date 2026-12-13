@@ -2,6 +2,7 @@ import {
   DEFAULT_SITE_SETTINGS, DEFAULT_CUSTOM_PAGES, DEFAULT_BLOG_POSTS, TEAM_MEMBERS, FAQ_ITEMS,
   FEZ_PILLARS, DAY_TRIPS_PILLARS, FOOD_TOURS_PILLARS, TRAVEL_TIPS_PILLARS, UI_TEXT,
 } from '../data/translations';
+import { withoutStoredEquivalents } from './exchange-rates';
 import { EXPERIENCE_EXTRAS } from '../data/experienceDetails';
 import { EDITORIAL_ARTICLES } from '../data/editorialArticles';
 import { PROJECT_MEDIA_LIBRARY } from '../data/projectMediaLibrary';
@@ -70,7 +71,7 @@ export function createCmsSeed(): CmsDocument {
       whatToBring: extra?.whatToBring || emptyList(), meetingPointDetails: extra?.meetingPointDetails || text(''),
     };
   });
-  const products: CmsProduct[] = tours.filter(p => p.actionType === 'book_tour' && p.kind !== 'article').map(pillar => ({
+  const products: CmsProduct[] = tours.filter(p => p.actionType === 'book_tour' && p.kind !== 'article').map(pillar => withoutStoredEquivalents({
     ...pillar, kind: 'product', actionType: 'book_tour', cancellationPolicy: EXPERIENCE_EXTRAS[pillar.id]?.cancellationPolicy || text(''),
     suitableFor: EXPERIENCE_EXTRAS[pillar.id]?.suitableFor || emptyList(),
     ...(pillar.practicalInfo?.priceEUR !== undefined ? { price: { amount: pillar.practicalInfo.priceEUR, currency: 'EUR', basis: pillar.id === 'our-fez-tours' ? 'person' : pillar.pageId === 'day-trips' ? 'vehicle' : 'group' } as const } : {}),

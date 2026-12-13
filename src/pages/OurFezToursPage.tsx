@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { pageRates, priceEquivalents } from '../cms/exchange-rates';
 import {
   Calendar,
   Check,
@@ -281,10 +282,8 @@ export const OurFezToursPage: React.FC<OurFezToursPageProps> = ({ language, onBa
   const product = document?.products.find(item => item.id === 'our-fez-tours');
   const price = product ? formatPrice(product, language) : '';
   const amount = product?.price ? (product.price.currency === 'EUR' ? `€${product.price.amount}` : product.price.currency === 'USD' ? `$${product.price.amount}` : `${product.price.amount} MAD`) : '';
-  const equivalents = product ? (['MAD', 'EUR', 'USD'] as const).filter(currency => currency !== product.price?.currency).flatMap(currency => {
-    const value = product.practicalInfo?.[`price${currency}`];
-    return value === undefined ? [] : [currency === 'EUR' ? `≈ €${value}` : currency === 'USD' ? `≈ $${value}` : `≈ ${value} MAD`];
-  }).join(' · ') : document ? '' : '≈ 1,900 MAD · ≈ $191';
+  // Calculated from the main price with the day's exchange rates; stored MAD/USD numbers are not used.
+  const equivalents = product ? priceEquivalents(product, pageRates()) : document ? '' : priceEquivalents({ price: { amount: 170, currency: 'EUR', basis: 'person' } }, pageRates());
   const original = copy[language];
   const heading = (id: string, key: 'title' | 'eyebrow') => read(page?.sections.find(item => item.id === id)?.[key]);
   const text = document ? {

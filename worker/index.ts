@@ -57,7 +57,7 @@ function publicCmsData(raw: string): JsonRecord {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname;
     if (env.CMS_REDIRECT_HOSTS) {
@@ -132,7 +132,7 @@ export default {
     }
 
     try {
-      const seo = await publicSeoResponse(request, env);
+      const seo = await publicSeoResponse(request, env, ctx);
       if (seo) {
         for (const [name, value] of Object.entries(securityHeaders)) seo.headers.set(name, value);
         seo.headers.set('Strict-Transport-Security', 'max-age=31536000');

@@ -1,4 +1,5 @@
 import type { CmsDocument, CmsSection } from '../src/cms/schema';
+import { currentRates, ratesScript } from './exchange-rates';
 import { isPublicPage, pageLocaleAvailable } from '../src/cms/render-utils';
 import { pagePath, resolveRoute, type PublicRoute } from '../src/cms/routing';
 import { resolveImage } from '../src/cms/render-utils';
@@ -71,7 +72,7 @@ export function rewriteRouteHtml(html: string, document: CmsDocument, route: Pub
 }
 
 const textResponse = (body: string, type: string, status = 200) => new Response(body, { status, headers: { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store' } });
-export async function publicSeoResponse(request: Request, env: PublicSeoEnv): Promise<Response | null> {
+export async function publicSeoResponse(request: Request, env: PublicSeoEnv, ctx?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response | null> {
   const url = new URL(request.url);
   const path = url.pathname;
   const discovery = path === '/sitemap.xml' || path === '/robots.txt' || path === '/llms.txt';
@@ -116,6 +117,8 @@ export async function publicSeoResponse(request: Request, env: PublicSeoEnv): Pr
   const assetUrl = new URL('/index.html', url);
   const asset = await env.ASSETS.fetch(new Request(assetUrl, { headers: { Accept: 'text/html' } }));
   if (!asset.ok || !asset.headers.get('Content-Type')?.includes('text/html')) return textResponse('Public assets are unavailable', 'text/plain', 503);
-  const html = rewriteRouteHtml(await asset.text(), document, route, origin, published.version);
+  // Today's exchange rates for the tour price equivalents, added per request (the route HTML itself is cached per revision).
+  const html = rewriteRouteHtml(await asset.text(), document, route, origin, published.version)
+    .replace(/<\/body\s*>/i, `${ratesScript(await currentRates(ctx))}\n</body>`);
   return new Response(request.method === 'HEAD' ? null : html, { status: route.page ? 200 : 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }

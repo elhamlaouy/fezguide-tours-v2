@@ -155,7 +155,6 @@ export async function run(ctx) {
     await s.check('change a tour price with the Pricing tool', async () => {
       await choosePage('daytrip-custom'); await ed.click('button[name=edit-page-pricing]'); await ed.waitForSelector('[data-price-editor]');
       await ed.fill('input[name=price-amount]', String(NEW_PRICE));
-      if (await ed.locator('select[name=price-estimates-decision]').count()) await ed.selectOption('select[name=price-estimates-decision]', 'remove');
       await ed.click('button[name=apply-price]'); await ed.waitForTimeout(300);
       await snap('02-pricing');
     });
@@ -357,7 +356,11 @@ export async function run(ctx) {
         assert.ok(await v.locator('nav').getByText('E2E Test Page').count() || (await v.content()).includes('E2E Test Page'), 'new page not in navigation');
         await v.goto(B + '/blog', { waitUntil: 'networkidle' });
         const card = v.locator('article, li, div').filter({ has: v.getByText(BLOG.en) }).filter({ has: v.getByText('Read More') }).last();
-        await card.getByText('Read More').click(); await v.waitForTimeout(800);
+        // Blog cards are one stretched link (the title link covers the card), so a visitor's click on "Read More"
+        // lands on that link. Click the real spot with the mouse, as a person does, and expect the post page.
+        await card.getByText('Read More').scrollIntoViewIfNeeded();
+        const readMore = await card.getByText('Read More').boundingBox();
+        await v.mouse.click(readMore.x + readMore.width / 2, readMore.y + readMore.height / 2); await v.waitForURL(url => !url.pathname.endsWith('/blog'), { timeout: 15000 }); await v.waitForTimeout(800);
         assert.ok((await v.locator('body').innerText()).includes(BLOG.body), 'new blog post not readable from /blog');
         // The formatted article renders as headings, bold, a list, a link and a photo (reader on /blog, then the post page).
         const formatted = async where => {

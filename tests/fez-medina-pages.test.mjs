@@ -58,8 +58,9 @@ test('Our Fez Tours is a fourth Fez card and a €170 per-person product page', 
   assert.match(app, /our-fez-tours[\s\S]*OurFezToursPage/);
   assert.ok(product.includes('€170'));
   assert.ok(product.includes('per person'));
-  assert.ok(product.includes('≈ 1,900 MAD'));
-  assert.ok(product.includes('≈ $191'));
+  // Equivalents are calculated from the price with the day's exchange rates, never hard-coded.
+  assert.ok(product.includes('priceEquivalents('));
+  assert.ok(!product.includes('≈ 1,900 MAD') && !product.includes('≈ $191'));
   assert.match(context, /PROTECTED_FEZ_TOUR_IDS/);
 });
 

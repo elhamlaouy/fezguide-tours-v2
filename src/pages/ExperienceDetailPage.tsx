@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { pageRates, priceEquivalents } from '../cms/exchange-rates';
 import { Language, PageId, SectionPillar } from '../types';
 import { useCms } from '../context/CmsContext';
 import { formatPrice } from '../cms/SectionRenderer';
@@ -51,10 +52,8 @@ export const ExperienceDetailPage: React.FC<ExperienceDetailPageProps> = ({
   const pillar = document?.products.find(item => item.id === sourcePillar.id) ?? sourcePillar;
   const product = document?.products.find(item => item.id === pillar.id);
   const price = product ? formatPrice(product, language) : '';
-  const equivalents = product ? (['MAD', 'EUR', 'USD'] as const).filter(currency => currency !== product.price?.currency).flatMap(currency => {
-    const value = product.practicalInfo?.[`price${currency}`];
-    return value === undefined ? [] : [currency === 'EUR' ? `≈ €${value}` : currency === 'USD' ? `≈ $${value}` : `≈ ${value} MAD`];
-  }).join(' · ') : '';
+  // Calculated from the main price with the day's exchange rates; stored MAD/USD numbers are not used.
+  const equivalents = product ? priceEquivalents(product, pageRates()) : '';
   // Find live tour from CMS store to reflect real-time edits
   const livePillar = tours.find((t) => t.id === pillar.id) || pillar;
   const extra: ExperienceExtraDetails | undefined = document ? undefined : EXPERIENCE_EXTRAS[livePillar.id];

@@ -3,6 +3,7 @@
 // (2) SQL that applies the same change inside D1 with json functions (no 700 KB literal), and (3) its rollback.
 // scripts/live/add-faq-page.mjs wraps this module; tests prove function and SQL produce the identical document.
 import type { CmsDocument, CmsImage, CmsLink } from './schema';
+import { withoutStoredEquivalents } from './exchange-rates';
 import { buildFaqFooterLink, buildFaqPage, FAQ_FOOTER_LINK_ID, FAQ_HERO_IMAGE_SRC, FAQ_PAGE_ID } from './faq-page';
 import { buildPartnersFooterLink, buildPartnersPage, PARTNERS_FOOTER_LINK_ID, PARTNERS_HERO_IMAGE_SRC, PARTNERS_PAGE_ID, whatsappHrefFor } from './partners-page';
 
@@ -134,6 +135,38 @@ FROM cms_documents d JOIN cms_revisions r ON r.version = d.published_revision
 WHERE ${pointerGuard('d', base)}
   AND NOT EXISTS (SELECT 1 FROM json_each(r.document, '$.pages') p WHERE json_extract(p.value, '$.id') = '${PARTNERS_PAGE_ID}' OR json_extract(p.value, '$.slug') = '${PARTNERS_PAGE_ID}')
   AND NOT EXISTS (SELECT 1 FROM json_each(r.document, '$.footer.links') l WHERE json_extract(l.value, '$.id') = '${PARTNERS_FOOTER_LINK_ID}' OR json_extract(l.value, '$.pageId') = '${PARTNERS_PAGE_ID}')
+  AND EXISTS (SELECT 1 FROM cms_revision_budget WHERE id = 1);
+UPDATE cms_documents SET version = ${next}, draft_revision = ${next}, published_revision = ${next}
+WHERE ${pointerGuard('cms_documents', base)}
+  AND EXISTS (SELECT 1 FROM cms_revisions WHERE version = ${next} AND source_revision = ${base} AND kind = 'publish' AND actor = ${actor});`;
+}
+
+/**
+ * Removes the hand-typed MAD/USD equivalents (practicalInfo.priceMAD / priceUSD) from every product. They are no
+ * longer shown or edited: the site calculates them from the main price with the day's exchange rates. Pure and
+ * idempotent; the EUR mirror of a EUR price and everything else stay untouched.
+ */
+export function removeStoredEquivalentsFromDocument(document: CmsDocument): CmsDocument {
+  const next = structuredClone(document);
+  next.products = next.products.map(product => withoutStoredEquivalents(product));
+  return next;
+}
+
+/** Apply statements (one D1 call), guarded like buildApplySql: no-op unless `base` is live, unedited and unchanged. */
+export function buildRemoveEquivalentsSql(document: CmsDocument, options: PatchSqlOptions): string {
+  const base = asRevision(options.base);
+  const paths = document.products.flatMap((product, index) => (['priceMAD', 'priceUSD'] as const)
+    .filter(field => product.practicalInfo && field in product.practicalInfo).map(field => `'$.products[${index}].practicalInfo.${field}'`));
+  if (!paths.length) throw new Error('No stored MAD/USD equivalents: nothing to apply');
+  // Guard the exact product order the paths were computed from.
+  const order = literal(JSON.stringify(document.products.map(product => product.id)));
+  const actor = literal(options.actor ?? LIVE_PATCH_ACTOR);
+  const next = base + 1;
+  return `INSERT INTO cms_revisions (version, document, kind, actor, created_at, source_revision)
+SELECT ${next}, json_remove(r.document, ${paths.join(', ')}), 'publish', ${actor}, ${literal(options.now ?? new Date().toISOString())}, ${base}
+FROM cms_documents d JOIN cms_revisions r ON r.version = d.published_revision
+WHERE ${pointerGuard('d', base)}
+  AND (SELECT json_group_array(json_extract(p.value, '$.id')) FROM json_each(r.document, '$.products') p) = ${order}
   AND EXISTS (SELECT 1 FROM cms_revision_budget WHERE id = 1);
 UPDATE cms_documents SET version = ${next}, draft_revision = ${next}, published_revision = ${next}
 WHERE ${pointerGuard('cms_documents', base)}

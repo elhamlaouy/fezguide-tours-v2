@@ -47,7 +47,9 @@ export function blockFields(type: string): EditorField {
   return object({ type: enumeration('paragraph', 'heading', 'quote', 'list', 'link'), ...(type === 'list' ? { items: list } : { text: copy }), ...(type === 'link' ? { href: text } : {}) });
 }
 const pillar = { id: fixed, pageId: reference('pages'), title: copy, subtitle: copy, shortDescription: copy, fullDescription: copy, highlights: list,
-  practicalInfo: optional(object({ duration: optional(copy), departure: optional(copy), groupSize: optional(copy), priceMAD: optional(number(0, 1000000)), priceEUR: optional(number(0, 1000000)), priceUSD: optional(number(0, 1000000)) })),
+  // MAD/USD equivalents are calculated from the main price with daily exchange rates (src/cms/exchange-rates.ts),
+  // so they are not edited by hand. priceEUR stays: it mirrors a EUR main price (see the price conflict check).
+  practicalInfo: optional(object({ duration: optional(copy), departure: optional(copy), groupSize: optional(copy), priceEUR: optional(number(0, 1000000)) })),
   image: mediaUrl, imageAlt: copy, actionType: fixed, kind: fixed, published: optional(bool), galleryImages: optional(array(mediaUrl)), itinerary: optional(array(stop)), included: optional(list), excluded: optional(list), whatToBring: optional(list), meetingPointDetails: optional(copy),
 };
 const settings = object({ siteName: text, phoneNumber: text, whatsappNumber: text, email: text, address: copy, licenseBadge: copy, heroTagline: copy, heroTitle: copy, heroSubtitle: copy, heroImage: optional(mediaUrl), socialInstagram: optional(text), socialFacebook: optional(text), socialTripadvisor: optional(text), googleMaps: optional(text) });
