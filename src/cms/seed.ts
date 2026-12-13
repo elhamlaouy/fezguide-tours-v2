@@ -29,6 +29,7 @@ const externalLink = (id: string, href: string, label: Localized): CmsLink => ({
 import { pageDescription } from './seo';
 import { slimLegacy } from './legacy-slim';
 import { buildFaqPage, buildFaqFooterLink, FAQ_HERO_IMAGE_SRC } from './faq-page';
+import { buildPartnersFooterLink, buildPartnersPage, PARTNERS_HERO_IMAGE_SRC, whatsappHrefFor } from './partners-page';
 
 export function createCmsSeed(): CmsDocument {
   const media: CmsMedia[] = [];
@@ -220,6 +221,12 @@ export function createCmsSeed(): CmsDocument {
   ], custom.subtitle), slug: custom.slug, enabled: custom.published, source: 'src/data/translations.ts' });
   const faqPage: CmsPage = buildFaqPage({ faqIds: FAQ_ITEMS.map(item => item.id), image: photo(FAQ_HERO_IMAGE_SRC, text('Guide with visitors at a historic Fez monument', 'Guide avec des visiteurs devant un monument historique de Fès', 'Guía con visitantes junto a un monumento histórico de Fez')) });
   pages.push(faqPage);
+  const partnersPage: CmsPage = buildPartnersPage({
+    links: { tripadvisor: DEFAULT_SITE_SETTINGS.socialTripadvisor, googleMaps: DEFAULT_SITE_SETTINGS.googleMaps },
+    whatsappHref: whatsappHrefFor(DEFAULT_SITE_SETTINGS.whatsappNumber),
+    image: photo(PARTNERS_HERO_IMAGE_SRC, text('Bab Boujloud, the Blue Gate of the Fez medina', 'Bab Boujloud, la Porte Bleue de la médina de Fès', 'Bab Boujloud, la Puerta Azul de la medina de Fez')),
+  });
+  pages.push(partnersPage);
   pages.push({ ...page('blog', text('Blog', 'Blog', 'Blog'), 'landing', [
     { id: 'hero', type: 'hero', variant: 'banner', enabled: true,
       title: text('Fez Travel Stories, Heritage & Guides', 'Récits de Voyage, Patrimoine & Guides de Fès', "Blog de Fez: historias de su patrimonio, guías y secretos de la ciudad"),
@@ -246,8 +253,8 @@ export function createCmsSeed(): CmsDocument {
     navigation, footer: { text: UI_TEXT.footer.aboutText, links: [
       ...navigation.slice(0, 6),
       ...(blogPosts.length ? [pageLink('blog', 'blog', text('Blog & Travel Stories', 'Blog & Travel Stories', 'Blog y relatos de viaje'))] : []),
-      // The footer's last entry is the FAQ. Custom pages (e.g. the bespoke journeys page) stay published but are not footer-listed.
-      buildFaqFooterLink(faqPage),
+      // The footer ends with FAQ, then Partners. Custom pages (e.g. the bespoke journeys page) stay published but are not footer-listed.
+      buildFaqFooterLink(faqPage), buildPartnersFooterLink(partnersPage),
     ] }, uiCopy,
     pages, products, editorialEntries: pages.filter(p => p.kind === 'editorial').map(p => ({ id: p.id, pageId: p.id, source: p.source || 'src/data/translations.ts', ...(p.id.startsWith('food-') ? { productId: 'our-food-tours' } : p.id.startsWith('fez-') ? { productId: 'our-fez-tours' } : {}) })),
     blogPosts, teamMembers, faqs: FAQ_ITEMS, media, reviews,

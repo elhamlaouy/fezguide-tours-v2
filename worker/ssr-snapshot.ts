@@ -10,7 +10,7 @@ import type { Language } from '../src/types';
 import { contentLanguage, formatPrice, localizedList, localizedText, pageLocaleAvailable, publicProduct, uiText, visibleLink } from '../src/cms/render-utils';
 import { pagePath } from '../src/cms/routing';
 import { businessContactHref } from '../src/cms/business-contact';
-import { footerShellLinks, visibleShellLinks } from '../src/cms/public-document';
+import { footerShellLinks, MERIDIAN_DISPATCH_URL, visibleShellLinks } from '../src/cms/public-document';
 import { escapeHtml as esc } from '../src/cms/seo';
 import { UI_TEXT } from '../src/data/shared-ui';
 import { copyText } from '../src/cms/ui-copy';
@@ -106,7 +106,9 @@ function section(document: CmsDocument, page: CmsPage, item: CmsSection, languag
       const cards = item.cards.filter(card => card.pageId === undefined || document.pages.some(target => target.id === card.pageId && pageLocaleAvailable(document, target, language)));
       const items = cards.map(card => {
         const title = localizedText(card.title, language);
-        const linked = card.pageId !== undefined && title ? `<a href="${esc(pagePath(document, card.pageId, language))}">${esc(title)}</a>` : esc(title);
+        const external = card.href !== undefined && isSafeCmsUrl(card.href) && card.href.startsWith('https://') ? card.href : undefined;
+        const linked = external && title ? `<a href="${esc(external)}" rel="noopener noreferrer" target="_blank">${esc(title)}</a>`
+          : card.pageId !== undefined && title ? `<a href="${esc(pagePath(document, card.pageId, language))}">${esc(title)}</a>` : esc(title);
         return `<li>${tag('p', localizedText(card.badge, language), ' class="ssr-eyebrow"')}${title ? `<h3>${linked}</h3>` : ''}${tag('p', localizedText(card.description, language))}</li>`;
       }).join('');
       return head(item, language, level) + (items ? `<ul class="ssr-cards">${items}</ul>` : '');
@@ -196,6 +198,7 @@ function footer(document: CmsDocument, language: Language): string {
     isSafeCmsUrl(`mailto:${settings.email}`) ? `<li><a href="${esc(`mailto:${settings.email}`)}">${esc(settings.email)}</a></li>` : ''].join('');
   return `<footer class="ssr-footer"><div class="ssr-wrap">${brand(document, language)}<p>${esc(localizedText(document.footer.text, language) || t.aboutText[language])}</p>`
     + tag('p', settings.licenseBadge[language] || t.trustBadges[language])
+    + `<p><a href="${esc(MERIDIAN_DISPATCH_URL)}">View on Meridian Dispatch</a></p>`
     + `<h2>${esc(uiText(document, 'ui.common.allDepartments', language, UI_TEXT.common.allDepartments))}</h2><ul>${links.map(item => `<li>${item}</li>`).join('')}</ul>`
     + `<h2>${esc(uiText(document, 'ui.footer.contactTitle', language, t.contactTitle))}</h2><ul>${contact}</ul>`
     + `<p>${esc(uiText(document, 'ui.footer.copyright', language, t.copyright))}</p></div></footer>`;

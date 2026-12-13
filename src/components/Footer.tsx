@@ -9,8 +9,24 @@ import { useCms } from '../context/CmsContext';
 import type { CmsDocument } from '../cms/schema';
 import { localizedText, uiText } from '../cms/render-utils';
 import { copyText } from '../cms/ui-copy';
-import { footerShellLinks, isShellDocument } from '../cms/public-document';
+import { footerShellLinks, isShellDocument, MERIDIAN_DISPATCH_URL } from '../cms/public-document';
 import { MapPin, Phone, Mail, Award, ShieldCheck, Heart, Lock } from 'lucide-react';
+
+/** Meridian Dispatch listing badge, styled exactly as the directory supplied it. */
+const MERIDIAN_BADGE_IMAGE = 'https://www.meridiandispatch.com/badge/puffin.png';
+const MERIDIAN_BADGE_STYLE: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '7px',
+  padding: '3px 12px 3px 3px',
+  background: '#FFFFFF',
+  color: '#0E0E10',
+  borderRadius: '999px',
+  font: "600 12px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif",
+  textDecoration: 'none',
+  whiteSpace: 'nowrap',
+  verticalAlign: 'middle',
+};
 
 interface FooterProps {
   language: Language;
@@ -58,6 +74,21 @@ export const Footer: React.FC<FooterProps> = ({ language, onNavigate, onOpenAdmi
             <div className="flex items-center gap-2 text-xs text-[#00A896] pt-1">
               <ShieldCheck className="w-4 h-4 shrink-0 text-[#E07A5F]" />
               <span>{contact.licenseBadge[language] || t.trustBadges[language]}</span>
+            </div>
+            <div className="pt-1">
+              <a href={MERIDIAN_DISPATCH_URL} style={MERIDIAN_BADGE_STYLE}>
+                <img
+                  src={MERIDIAN_BADGE_IMAGE}
+                  alt=""
+                  width="20"
+                  height="20"
+                  loading="lazy"
+                  decoding="async"
+                  onError={(event) => { const img = event.currentTarget; img.style.display = 'none'; if (img.parentElement) img.parentElement.style.paddingLeft = '12px'; }}
+                  style={{ display: 'block', borderRadius: '50%' }}
+                />
+                View on Meridian Dispatch
+              </a>
             </div>
           </div>
 

@@ -43,12 +43,13 @@ test('generic product facts preserve all four rendered source facts in every loc
   }
 });
 
-test('footer matches rendered source links; the FAQ replaces the bespoke custom page as the last document entry', () => {
+test('footer matches rendered source links; FAQ then Partners replace the bespoke custom page as the last document entries', () => {
   const seed = createCmsSeed();
   const basePages = ['home', 'fez', 'day-trips', 'food-tours', 'travel-tips', 'about'];
   const blog = seed.blogPosts.length ? ['blog'] : [];
-  assert.deepEqual(seed.footer.links.map(l => l.pageId), [...basePages, ...blog, 'faq']);
-  assert.equal(seed.footer.links.at(-1).id, 'footer-faq');
+  assert.deepEqual(seed.footer.links.map(l => l.pageId), [...basePages, ...blog, 'faq', 'partners']);
+  assert.equal(seed.footer.links.at(-2).id, 'footer-faq');
+  assert.equal(seed.footer.links.at(-1).id, 'footer-partners');
   // The pre-CMS fallback footer (no document) still lists published custom pages; the CMS footer swaps them for the FAQ.
   assert.ok(!seed.footer.links.some(l => l.pageId === 'page-bespoke-itinerary'));
   assert.ok(seed.pages.some(page => page.id === 'page-bespoke-itinerary' && page.enabled), 'bespoke page stays published');
@@ -60,8 +61,9 @@ test('footer matches rendered source links; the FAQ replaces the bespoke custom 
     assert.ok(list, 'source footer link list');
     const labels = [...list[1].matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)].map(m => htmlText(m[1]));
     const seedLabels = seed.footer.links.map(l => l.label[language]);
-    assert.deepEqual(seedLabels.slice(0, -1), labels.slice(0, seedLabels.length - 1), `${language}: shared source footer labels/order`);
-    assert.equal(labels.length, seedLabels.length - 1 + custom.length, `${language}: fallback footer ends with the custom pages`);
+    // The last two document entries (FAQ, Partners) exist only in the CMS footer.
+    assert.deepEqual(seedLabels.slice(0, -2), labels.slice(0, seedLabels.length - 2), `${language}: shared source footer labels/order`);
+    assert.equal(labels.length, seedLabels.length - 2 + custom.length, `${language}: fallback footer ends with the custom pages`);
     assert.ok(seed.footer.links.every(l => l.enabled));
   }
 });

@@ -24,7 +24,8 @@ export type CmsRichTextBlock =
   | { type: 'list'; items: Localized<string[]> }
   | { type: 'link'; text: Localized; href: string };
 interface SectionBase { id: string; enabled: boolean; title?: Localized; eyebrow?: Localized; description?: Localized }
-export interface CmsCard { id: string; title: Localized; description: Localized; image?: CmsImage; pageId?: string; badge?: Localized }
+/** A card links to a site page (pageId) or, for partner/listing cards, to an outside https address (href); never both. */
+export interface CmsCard { id: string; title: Localized; description: Localized; image?: CmsImage; pageId?: string; href?: string; badge?: Localized }
 export type CmsSection = SectionBase & (
   | { type: 'hero'; variant: 'banner' | 'split' | 'minimal'; image?: CmsImage; links: CmsLink[] }
   | { type: 'richText'; variant: 'story' | 'panel'; blocks: CmsRichTextBlock[] }
@@ -257,7 +258,7 @@ class Checker {
     const extra: Record<string, FieldSpec> = {
       hero: { variant: this.oneOf('banner', 'split', 'minimal'), image: this.opt(this.image), links: this.array(this.link) },
       richText: { variant: this.oneOf('story', 'panel'), blocks: this.array(this.block) },
-      cardGrid: { variant: this.oneOf('overview', 'featured'), cards: this.array(this.record({ id: this.id, title: this.title, description: this.copy, image: this.opt(this.image), pageId: this.opt(this.id), badge: this.opt(this.title) })) },
+      cardGrid: { variant: this.oneOf('overview', 'featured'), cards: this.array(this.record({ id: this.id, title: this.title, description: this.copy, image: this.opt(this.image), pageId: this.opt(this.id), href: this.opt(this.url()), badge: this.opt(this.title) })) },
       productGrid: { variant: this.oneOf('overview', 'featured'), productIds: this.array(this.id) },
       gallery: { variant: this.oneOf('grid', 'carousel', 'story'), images: this.array(this.image) },
       benefits: { variant: this.oneOf('grid', 'strip'), items: this.facts },
@@ -435,7 +436,11 @@ function checkReferences(c: Checker, d: CmsDocument): void {
       }
       if (s.type === 'productGrid') { unique(s.productIds, path); s.productIds.forEach(i => ref(i, productIds, path)); }
       if (s.type === 'gallery') s.images.forEach(i => checkImage(i, path));
-      if (s.type === 'cardGrid') { ids(s.cards, path); s.cards.forEach(card => { checkImage(card.image, path); ref(card.pageId, pageIds, path); }); }
+      if (s.type === 'cardGrid') { ids(s.cards, path); s.cards.forEach(card => {
+        checkImage(card.image, path); ref(card.pageId, pageIds, path);
+        if (card.href !== undefined && !card.href.startsWith('https://')) fail(`${path}.${card.id}.href`, 'card web address must start with https://');
+        if (card.href !== undefined && card.pageId !== undefined) fail(`${path}.${card.id}`, 'a card links to a page or a web address, not both');
+      }); }
       if (s.type === 'reviews') { unique(s.reviewIds, path); s.reviewIds.forEach(i => ref(i, reviewIds, path)); }
       if (s.type === 'faq') { unique(s.faqIds, path); s.faqIds.forEach(i => ref(i, faqIds, path)); }
       if (s.type === 'team') { unique(s.teamIds, path); s.teamIds.forEach(i => ref(i, teamIds, path)); }

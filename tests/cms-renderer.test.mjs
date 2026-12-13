@@ -43,7 +43,8 @@ test('approved seed pages render their enabled sections in document order in eve
         assert.match(html, new RegExp(`data-product-id="${page.productId}"`), page.id);
       }
       if (language === 'en') {
-        for (const match of html.matchAll(/<img\b[^>]*\bsrc="([^"]*)"/g)) {
+        // Partner brand marks (data-brand-icon) are fixed logos, not library photos.
+        for (const match of html.matchAll(/<img\b(?![^>]*\bdata-brand-icon=)[^>]*\bsrc="([^"]*)"/g)) {
           const src = decode(match[1]);
           assert.ok(document.media.some(media => media.src === src), `${page.id} image ${src} is not in the media library`);
         }
