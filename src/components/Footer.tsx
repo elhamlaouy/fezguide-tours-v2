@@ -9,8 +9,24 @@ import { useCms } from '../context/CmsContext';
 import type { CmsDocument } from '../cms/schema';
 import { localizedText, uiText } from '../cms/render-utils';
 import { copyText } from '../cms/ui-copy';
-import { footerShellLinks, isShellDocument } from '../cms/public-document';
+import { footerShellLinks, isShellDocument, MERIDIAN_DISPATCH_URL } from '../cms/public-document';
 import { MapPin, Phone, Mail, Award, ShieldCheck, Heart, Lock } from 'lucide-react';
+
+/** Meridian Dispatch listing badge, styled exactly as the directory supplied it. */
+const MERIDIAN_BADGE_IMAGE = 'https://www.meridiandispatch.com/badge/puffin.png';
+const MERIDIAN_BADGE_STYLE: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '7px',
+  padding: '3px 12px 3px 3px',
+  background: '#FFFFFF',
+  color: '#0E0E10',
+  borderRadius: '999px',
+  font: "600 12px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif",
+  textDecoration: 'none',
+  whiteSpace: 'nowrap',
+  verticalAlign: 'middle',
+};
 
 interface FooterProps {
   language: Language;
@@ -236,6 +252,19 @@ export const Footer: React.FC<FooterProps> = ({ language, onNavigate, onOpenAdmi
           </a>
 
           <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
+            <a href={MERIDIAN_DISPATCH_URL} style={MERIDIAN_BADGE_STYLE}>
+              <img
+                src={MERIDIAN_BADGE_IMAGE}
+                alt=""
+                width="20"
+                height="20"
+                loading="lazy"
+                decoding="async"
+                style={{ display: 'block', borderRadius: '50%' }}
+              />
+              View on Meridian Dispatch
+            </a>
+
             <div className="flex items-center gap-1">
               <span>{language === 'es' ? "Hecho con pasión en Fez el-Bali" : "Made with passion in Fez el-Bali"}</span>
               <Heart className="w-3.5 h-3.5 text-[#C84B31] fill-current" />

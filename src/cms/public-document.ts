@@ -46,6 +46,9 @@ export function visibleShellLinks(document: CmsDocument, links: CmsLink[], langu
   return links.filter((link) => visibleLink(document, link) && (!link.pageId || document.pages.some(page => page.id === link.pageId && pageLocaleAvailable(document, page, language))) && localizedText(link.label, language).trim());
 }
 
+/** Fixed footer listing badge (Meridian Dispatch); not editable in the CMS. */
+export const MERIDIAN_DISPATCH_URL = 'https://www.meridiandispatch.com/morocco/fez/fez-guide-tours';
+
 /** The hardcoded Atlas credit stays; a CMS link must not add a second one. */
 export function isAtlasCreditLink(link: CmsLink): boolean {
   if ([link.label?.en, link.label?.fr, link.label?.es].some((label) => {

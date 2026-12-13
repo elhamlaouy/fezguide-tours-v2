@@ -34,6 +34,7 @@ test('found routes get a semantic snapshot in EN, FR and ES with the page H1 and
     assert.match(root, /<h2>/, language);
     assert.match(root, /<h3><a href="[^"]+">/, `${language}: card title links`);
     assert.match(root, /<footer class="ssr-footer">[\s\S]*<a href="mailto:[^"]+">[\s\S]*<\/footer>/, language);
+    assert.equal((root.match(/<a href="https:\/\/www\.meridiandispatch\.com\/morocco\/fez\/fez-guide-tours">View on Meridian Dispatch<\/a>/g) || []).length, 1, `${language}: one Meridian Dispatch badge link`);
     assert.equal(html.match(/<html lang="(\w+)"/)[1], language);
   }
   // Breadcrumb and prices on deep pages, in the page's own language.

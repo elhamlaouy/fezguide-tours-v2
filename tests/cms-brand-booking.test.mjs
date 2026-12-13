@@ -41,6 +41,20 @@ test('canonical brand name reaches both shell logos while the approved mark and 
   assert.doesNotMatch(html.match(/<a href="https:\/\/atlastactics\.com"[^>]*>/)?.[0] ?? '', /aria-label=/, 'visible credit supplies its accessible name without a conflicting override');
 });
 
+test('Meridian Dispatch badge renders once in every language, with and without a CMS document', () => {
+  const href = 'https://www.meridiandispatch.com/morocco/fez/fez-guide-tours';
+  for (const doc of [createCmsSeed(), null]) for (const language of ['en', 'fr', 'es']) {
+    const html = renderToStaticMarkup(createElement(CmsProvider, null, createElement(Footer, { document: doc, language, onNavigate() {} })));
+    const links = html.match(/<a href="https:\/\/www\.meridiandispatch\.com\/morocco\/fez\/fez-guide-tours"[^>]*>[\s\S]*?<\/a>/g) ?? [];
+    assert.equal(links.length, 1, `${language} ${doc ? 'cms' : 'fallback'}`);
+    assert.ok(links[0].startsWith(`<a href="${href}"`));
+    assert.match(links[0], /<img src="https:\/\/www\.meridiandispatch\.com\/badge\/puffin\.png" alt="" width="20" height="20"/);
+    assert.match(links[0], />View on Meridian Dispatch<\/a>$/);
+    assert.match(links[0], /display:inline-flex;align-items:center;gap:7px;padding:3px 12px 3px 3px;background:#FFFFFF;color:#0E0E10;border-radius:999px/);
+    assert.match(links[0], /white-space:nowrap;vertical-align:middle/);
+  }
+});
+
 test('mounted booking reads canonical labels products contacts validation and prepared inquiry copy', async () => {
   const doc = createCmsSeed();
   doc.siteSettings.siteName = 'OWNER BRAND SENTINEL'; doc.siteSettings.whatsappNumber = '212600123456';

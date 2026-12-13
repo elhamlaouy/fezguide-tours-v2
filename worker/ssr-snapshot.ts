@@ -10,7 +10,7 @@ import type { Language } from '../src/types';
 import { contentLanguage, formatPrice, localizedList, localizedText, pageLocaleAvailable, publicProduct, uiText, visibleLink } from '../src/cms/render-utils';
 import { pagePath } from '../src/cms/routing';
 import { businessContactHref } from '../src/cms/business-contact';
-import { footerShellLinks, visibleShellLinks } from '../src/cms/public-document';
+import { footerShellLinks, MERIDIAN_DISPATCH_URL, visibleShellLinks } from '../src/cms/public-document';
 import { escapeHtml as esc } from '../src/cms/seo';
 import { UI_TEXT } from '../src/data/shared-ui';
 import { copyText } from '../src/cms/ui-copy';
@@ -198,7 +198,8 @@ function footer(document: CmsDocument, language: Language): string {
     + tag('p', settings.licenseBadge[language] || t.trustBadges[language])
     + `<h2>${esc(uiText(document, 'ui.common.allDepartments', language, UI_TEXT.common.allDepartments))}</h2><ul>${links.map(item => `<li>${item}</li>`).join('')}</ul>`
     + `<h2>${esc(uiText(document, 'ui.footer.contactTitle', language, t.contactTitle))}</h2><ul>${contact}</ul>`
-    + `<p>${esc(uiText(document, 'ui.footer.copyright', language, t.copyright))}</p></div></footer>`;
+    + `<p>${esc(uiText(document, 'ui.footer.copyright', language, t.copyright))}</p>`
+    + `<p><a href="${esc(MERIDIAN_DISPATCH_URL)}">View on Meridian Dispatch</a></p></div></footer>`;
 }
 
 /** Uncached build of the snapshot for a found, public page. */
