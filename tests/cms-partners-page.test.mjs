@@ -148,7 +148,7 @@ test('apply SQL equals the pure function on a D1-shaped database, is guarded, an
 test('each outside card shows a recognisable brand icon picked from its web address', () => {
   const seed = createCmsSeed();
   const html = renderCards(seed, 'en');
-  assert.match(html, /<span class="cms-card-brand cms-card-brand-meridian" aria-hidden="true"><img src="https:\/\/www\.meridiandispatch\.com\/badge\/puffin\.png" alt=""/);
+  assert.match(html, /<span class="cms-card-brand cms-card-brand-meridian" aria-hidden="true"><img data-brand-icon="meridian" src="https:\/\/www\.meridiandispatch\.com\/badge\/puffin\.png" alt=""/);
   assert.match(html, /<span class="cms-card-brand cms-card-brand-tripadvisor" aria-hidden="true"><svg/);
   assert.match(html, /<span class="cms-card-brand cms-card-brand-google-maps" aria-hidden="true"><svg/);
   // Any other https address gets a neutral globe; page cards get no brand icon.

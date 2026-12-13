@@ -216,7 +216,7 @@ function CardBrandIcon({ href }: { href: string }) {
   const brand = cardBrand(href);
   const [puffinFailed, setPuffinFailed] = useState(false);
   if (brand === 'meridian' && !puffinFailed) {
-    return <span className="cms-card-brand cms-card-brand-meridian" aria-hidden="true"><img src={MERIDIAN_PUFFIN_SRC} alt="" width="44" height="44" loading="lazy" decoding="async" onError={() => setPuffinFailed(true)} /></span>;
+    return <span className="cms-card-brand cms-card-brand-meridian" aria-hidden="true"><img data-brand-icon="meridian" src={MERIDIAN_PUFFIN_SRC} alt="" width="44" height="44" loading="lazy" decoding="async" onError={() => setPuffinFailed(true)} /></span>;
   }
   const Icon = brand === 'meridian' ? Compass : brand === 'tripadvisor' ? Star : brand === 'google-maps' ? MapPin : Globe;
   return <span className={`cms-card-brand cms-card-brand-${brand}`} aria-hidden="true"><Icon width={22} height={22} strokeWidth={2.2} /></span>;
