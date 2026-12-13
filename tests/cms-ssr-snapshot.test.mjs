@@ -238,3 +238,16 @@ test('an emptied homepage trust badge stays hidden in the snapshot (no other-lan
   assert.ok(root.includes(trust.items[1].title.en), 'other badges still render');
   assert.ok(rootOf(render(document, '/fr')).includes(removed), 'French page keeps its own text');
 });
+
+test('the Partners page snapshot carries its H1, external card links and canonical in every language', async () => {
+  const document = createCmsSeed();
+  for (const [path, h1] of [['/partners', 'Partners &amp; Listings'], ['/fr/partners', 'Partenaires et annuaires'], ['/es/partners', 'Socios y perfiles']]) {
+    const html = render(document, path);
+    const root = rootOf(html);
+    assert.equal(h1s(root), 1, path);
+    assert.ok(root.includes(`<h1>${h1}</h1>`), path);
+    assert.ok(root.includes('<h3><a href="https://www.meridiandispatch.com/morocco/fez/fez-guide-tours" rel="noopener noreferrer" target="_blank">Meridian Dispatch</a></h3>'), path);
+    assert.match(root, /<h3><a href="https:\/\/www\.tripadvisor\.com\/[^"]+" rel="noopener noreferrer" target="_blank">Tripadvisor<\/a><\/h3>/, path);
+    assert.match(html, new RegExp(`<link rel="canonical" href="${ORIGIN}${path}"`), path);
+  }
+});

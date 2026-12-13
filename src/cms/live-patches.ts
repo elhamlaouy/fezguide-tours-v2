@@ -4,6 +4,7 @@
 // scripts/live/add-faq-page.mjs wraps this module; tests prove function and SQL produce the identical document.
 import type { CmsDocument, CmsImage, CmsLink } from './schema';
 import { buildFaqFooterLink, buildFaqPage, FAQ_FOOTER_LINK_ID, FAQ_HERO_IMAGE_SRC, FAQ_PAGE_ID } from './faq-page';
+import { buildPartnersFooterLink, buildPartnersPage, PARTNERS_FOOTER_LINK_ID, PARTNERS_HERO_IMAGE_SRC, PARTNERS_PAGE_ID, whatsappHrefFor } from './partners-page';
 
 export const BESPOKE_FOOTER_LINK_ID = 'footer-page-bespoke-itinerary';
 export const LIVE_PATCH_ACTOR = 'claude-assistant';
@@ -92,6 +93,51 @@ WHERE ${pointerGuard('d', patch)}
 UPDATE cms_documents SET version = ${next}, draft_revision = ${next}, published_revision = ${next}
 WHERE ${pointerGuard('cms_documents', patch)}
   AND EXISTS (SELECT 1 FROM cms_revisions WHERE version = ${next} AND source_revision = ${base} AND kind = 'rollback' AND actor = ${actor});`;
+}
+
+/**
+ * Adds the Partners & Listings page and appends its footer link, in place. Card links to Tripadvisor and Google Maps
+ * come from the document's own contact settings. Pure and idempotent: a document that already has the page / link is
+ * left unchanged for that part. Nothing else is touched.
+ */
+export function addPartnersPageToDocument(document: CmsDocument): CmsDocument {
+  const next = structuredClone(document);
+  if (!next.pages.some(page => page.id === PARTNERS_PAGE_ID)) {
+    if (next.pages.some(page => page.slug === PARTNERS_PAGE_ID)) throw new Error(`Another page already uses the web address "${PARTNERS_PAGE_ID}"`);
+    const media = next.media.find(item => item.src === PARTNERS_HERO_IMAGE_SRC);
+    const image: CmsImage | undefined = media ? { mediaId: media.id, alt: structuredClone(media.alt) } : undefined;
+    const settings = next.siteSettings;
+    next.pages.push(buildPartnersPage({ links: { tripadvisor: settings.socialTripadvisor, googleMaps: settings.googleMaps }, whatsappHref: whatsappHrefFor(settings.whatsappNumber), image }));
+  }
+  if (!next.footer.links.some(link => link.id === PARTNERS_FOOTER_LINK_ID || link.pageId === PARTNERS_PAGE_ID)) {
+    next.footer.links.push(buildPartnersFooterLink({ id: PARTNERS_PAGE_ID }));
+  }
+  return next;
+}
+
+/** Apply statements for the Partners page (one D1 call). Same guards as buildApplySql: no-op unless `base` is live and unedited. */
+export function buildPartnersApplySql(document: CmsDocument, options: PatchSqlOptions): string {
+  const base = asRevision(options.base);
+  if (document.pages.some(item => item.id === PARTNERS_PAGE_ID || item.slug === PARTNERS_PAGE_ID) || document.footer.links.some(item => item.id === PARTNERS_FOOTER_LINK_ID || item.pageId === PARTNERS_PAGE_ID)) {
+    throw new Error('This document already has the Partners page or footer link: nothing to apply');
+  }
+  const patched = addPartnersPageToDocument(document);
+  const page = patched.pages.find(item => item.id === PARTNERS_PAGE_ID)!;
+  const link = patched.footer.links.find(item => item.id === PARTNERS_FOOTER_LINK_ID)!;
+  const actor = literal(options.actor ?? LIVE_PATCH_ACTOR);
+  const next = base + 1;
+  return `INSERT INTO cms_revisions (version, document, kind, actor, created_at, source_revision)
+SELECT ${next},
+  json_insert(r.document, '$.pages[#]', json(${literal(JSON.stringify(page))}), '$.footer.links[#]', json(${literal(JSON.stringify(link))})),
+  'publish', ${actor}, ${literal(options.now ?? new Date().toISOString())}, ${base}
+FROM cms_documents d JOIN cms_revisions r ON r.version = d.published_revision
+WHERE ${pointerGuard('d', base)}
+  AND NOT EXISTS (SELECT 1 FROM json_each(r.document, '$.pages') p WHERE json_extract(p.value, '$.id') = '${PARTNERS_PAGE_ID}' OR json_extract(p.value, '$.slug') = '${PARTNERS_PAGE_ID}')
+  AND NOT EXISTS (SELECT 1 FROM json_each(r.document, '$.footer.links') l WHERE json_extract(l.value, '$.id') = '${PARTNERS_FOOTER_LINK_ID}' OR json_extract(l.value, '$.pageId') = '${PARTNERS_PAGE_ID}')
+  AND EXISTS (SELECT 1 FROM cms_revision_budget WHERE id = 1);
+UPDATE cms_documents SET version = ${next}, draft_revision = ${next}, published_revision = ${next}
+WHERE ${pointerGuard('cms_documents', base)}
+  AND EXISTS (SELECT 1 FROM cms_revisions WHERE version = ${next} AND source_revision = ${base} AND kind = 'publish' AND actor = ${actor});`;
 }
 
 /** Optional: the exact retention prune CmsStore runs after every save (keeps the newest 100 revisions). */

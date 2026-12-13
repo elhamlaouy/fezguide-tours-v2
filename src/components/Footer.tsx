@@ -75,6 +75,20 @@ export const Footer: React.FC<FooterProps> = ({ language, onNavigate, onOpenAdmi
               <ShieldCheck className="w-4 h-4 shrink-0 text-[#E07A5F]" />
               <span>{contact.licenseBadge[language] || t.trustBadges[language]}</span>
             </div>
+            <div className="pt-1">
+              <a href={MERIDIAN_DISPATCH_URL} style={MERIDIAN_BADGE_STYLE}>
+                <img
+                  src={MERIDIAN_BADGE_IMAGE}
+                  alt=""
+                  width="20"
+                  height="20"
+                  loading="lazy"
+                  decoding="async"
+                  style={{ display: 'block', borderRadius: '50%' }}
+                />
+                View on Meridian Dispatch
+              </a>
+            </div>
           </div>
 
           {/* Col 2: Navigation Links to all pages + custom pages */}
@@ -252,19 +266,6 @@ export const Footer: React.FC<FooterProps> = ({ language, onNavigate, onOpenAdmi
           </a>
 
           <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
-            <a href={MERIDIAN_DISPATCH_URL} style={MERIDIAN_BADGE_STYLE}>
-              <img
-                src={MERIDIAN_BADGE_IMAGE}
-                alt=""
-                width="20"
-                height="20"
-                loading="lazy"
-                decoding="async"
-                style={{ display: 'block', borderRadius: '50%' }}
-              />
-              View on Meridian Dispatch
-            </a>
-
             <div className="flex items-center gap-1">
               <span>{language === 'es' ? "Hecho con pasión en Fez el-Bali" : "Made with passion in Fez el-Bali"}</span>
               <Heart className="w-3.5 h-3.5 text-[#C84B31] fill-current" />

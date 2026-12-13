@@ -46,9 +46,10 @@ test('seed has a real FAQ page: titles, hero, accordion of every FAQ, WhatsApp c
   assert.ok(!seed.navigation.some(link => link.pageId === 'faq'), 'footer only: not in the top menu');
 });
 
-test('footer ends with the FAQ link; the bespoke page stays published but leaves the footer', () => {
+test('footer ends with the FAQ link, then Partners; the bespoke page stays published but leaves the footer', () => {
   const seed = createCmsSeed();
-  const last = seed.footer.links.at(-1);
+  const last = seed.footer.links.at(-2);
+  assert.equal(seed.footer.links.at(-1).id, 'footer-partners');
   assert.deepEqual(last, { id: 'footer-faq', pageId: 'faq', label: seed.pages.find(item => item.id === 'faq').title, enabled: true });
   assert.ok(!seed.footer.links.some(link => link.pageId === 'page-bespoke-itinerary' || link.id === 'footer-page-bespoke-itinerary'));
   const bespoke = seed.pages.find(item => item.id === 'page-bespoke-itinerary');
@@ -154,10 +155,10 @@ test('buildFaqPage is the one definition: custom ids and no photo still produce 
   const seed = createCmsSeed();
   const document = structuredClone(seed);
   document.pages = document.pages.filter(page => page.id !== 'faq');
-  document.footer.links.pop();
+  document.footer.links = document.footer.links.filter(link => link.id !== 'footer-faq');
   document.pages.push(buildFaqPage({ faqIds: ['faq-3', 'faq-1'] }));
-  document.footer.links.push({ id: 'footer-faq', pageId: 'faq', label: document.pages.at(-1).title, enabled: true });
+  document.footer.links.push({ id: 'footer-faq', pageId: 'faq', label: document.pages.find(page => page.id === 'faq').title, enabled: true });
   assert.equal(validateCmsDocument(document).valid, true);
-  assert.equal(document.pages.at(-1).sections[0].image, undefined);
-  assert.deepEqual(document.pages.at(-1).sections[1].faqIds, ['faq-3', 'faq-1']);
+  assert.equal(document.pages.find(page => page.id === 'faq').sections[0].image, undefined);
+  assert.deepEqual(document.pages.find(page => page.id === 'faq').sections[1].faqIds, ['faq-3', 'faq-1']);
 });

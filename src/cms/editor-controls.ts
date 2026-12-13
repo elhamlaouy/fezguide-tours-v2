@@ -24,7 +24,7 @@ const image = object({ mediaId: reference('media'), alt: copy, caption: optional
 const link = object({ id: fixed, label: copy, enabled: bool, pageId: optional(reference('pages')), href: optional(text) });
 const stop = object({ time: optional(text), title: copy, description: copy, badge: optional(copy) });
 const facts = array(object({ title: copy, description: copy }));
-const card = object({ id: fixed, title: copy, description: copy, image: optional(image), pageId: optional(reference('pages')), badge: optional(copy) });
+const card = object({ id: fixed, title: copy, description: copy, image: optional(image), pageId: optional(reference('pages')), href: optional(text), badge: optional(copy) });
 const common = { id: fixed, enabled: bool, title: optional(copy), eyebrow: optional(copy), description: optional(copy) };
 export const SECTION_VARIANTS: Record<CmsSection['type'], readonly string[]> = {
   hero: ['banner', 'split', 'minimal'], richText: ['story', 'panel'], cardGrid: ['overview', 'featured'], productGrid: ['overview', 'featured'], gallery: ['grid', 'carousel', 'story'], benefits: ['grid', 'strip'], cta: ['split', 'banner', 'booking'], reviews: ['marquee', 'grid'], faq: ['accordion', 'list'], team: ['grid', 'story'], itinerary: ['timeline', 'list'], inclusions: ['columns', 'list'], practicalInfo: ['facts', 'panel'], contact: ['banner', 'panel'],

@@ -7,6 +7,7 @@ import type { Language } from '../types';
 import type { CmsDocument, CmsImage, CmsLink, CmsPage, CmsProduct, CmsSection, Localized } from './schema';
 import { isSafeCmsUrl } from './schema';
 import { formatPrice, blogMetadata, localizedList, localizedText, productPage, publicPage, publicProduct, resolveImage, uiText, visibleLink, pageLocaleAvailable } from './render-utils';
+import { copyText } from './ui-copy';
 
 export interface SectionRendererProps {
   document: CmsDocument;
@@ -208,6 +209,9 @@ function CardGrid({ document, section, language, titleTag, onNavigate }: Section
       <div className="cms-cards">
         {cards.map(card => {
           const face = <><CardFace document={document} image={card.image} language={language} sizes={imageSizes(document.theme.containerWidth, 'card', cards.length, section.variant === 'featured', card.image ? resolveImage(document, card.image, language)?.src : undefined)} badge={card.badge} title={card.title} description={card.description} />{blogMetadata(document, card.pageId, language) && <span className="cms-meta">{blogMetadata(document, card.pageId, language)}</span>}</>;
+          if (card.href && isSafeCmsUrl(card.href) && card.href.startsWith('https://')) {
+            return <a key={card.id} className="cms-card cms-card-external" href={card.href} target="_blank" rel="noopener noreferrer">{face}<span className="cms-card-visit">{copyText(document, 'ui.card.visitWebsite', language)}<span aria-hidden="true"> ↗</span></span></a>;
+          }
           return card.pageId
             ? <InternalLink key={card.id} className="cms-card" data-page-id={card.pageId} href={pagePath(document, card.pageId, language)} onNavigate={() => onNavigate(card.pageId!)}>{face}</InternalLink>
             : <article key={card.id} className="cms-card">{face}</article>;
