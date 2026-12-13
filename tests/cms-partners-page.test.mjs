@@ -144,3 +144,17 @@ test('apply SQL equals the pure function on a D1-shaped database, is guarded, an
     assert.equal(sqlite.prepare('SELECT document FROM cms_revisions WHERE version = ?').get(BASE + 2).document, raw);
   } finally { sqlite.close(); }
 });
+
+test('each outside card shows a recognisable brand icon picked from its web address', () => {
+  const seed = createCmsSeed();
+  const html = renderCards(seed, 'en');
+  assert.match(html, /<span class="cms-card-brand cms-card-brand-meridian" aria-hidden="true"><img src="https:\/\/www\.meridiandispatch\.com\/badge\/puffin\.png" alt=""/);
+  assert.match(html, /<span class="cms-card-brand cms-card-brand-tripadvisor" aria-hidden="true"><svg/);
+  assert.match(html, /<span class="cms-card-brand cms-card-brand-google-maps" aria-hidden="true"><svg/);
+  // Any other https address gets a neutral globe; page cards get no brand icon.
+  cardsOf(seed)[2].href = 'https://example.com/listing';
+  assert.match(renderCards(seed, 'en'), /cms-card-brand-web/);
+  // Lookalike hosts are not mistaken for the real brands.
+  cardsOf(seed)[1].href = 'https://tripadvisor.com.evil.example/x';
+  assert.doesNotMatch(renderCards(seed, 'en'), /cms-card-brand-tripadvisor/);
+});

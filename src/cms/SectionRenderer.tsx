@@ -2,7 +2,8 @@ import { InternalLink } from '../components/InternalLink';
 import { pagePath } from './routing';
 import { businessContactHref } from './business-contact';
 import { imageSizes, responsiveImageProps } from './optimized-image';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Compass, Globe, MapPin, Star } from 'lucide-react';
 import type { Language } from '../types';
 import type { CmsDocument, CmsImage, CmsLink, CmsPage, CmsProduct, CmsSection, Localized } from './schema';
 import { isSafeCmsUrl } from './schema';
@@ -200,6 +201,27 @@ function CardFace({ document, image, language, badge, title, description, sizes 
   );
 }
 
+/** A recognisable icon for outside profiles, picked from the card's web address (no extra field to edit). */
+export const MERIDIAN_PUFFIN_SRC = 'https://www.meridiandispatch.com/badge/puffin.png';
+function cardBrand(href: string): 'meridian' | 'tripadvisor' | 'google-maps' | 'web' {
+  let host = '';
+  try { host = new URL(href).hostname.toLowerCase(); } catch { return 'web'; }
+  const is = (domain: string) => host === domain || host.endsWith(`.${domain}`);
+  if (is('meridiandispatch.com')) return 'meridian';
+  if (/(^|\.)tripadvisor\.(?:com|co\.uk|fr|es|de|it|ca|ie|nl|in|com\.au|co\.za|com\.mx|com\.br)$/.test(host)) return 'tripadvisor';
+  if (is('maps.app.goo.gl') || (is('google.com') && new URL(href).pathname.startsWith('/maps')) || is('maps.google.com')) return 'google-maps';
+  return 'web';
+}
+function CardBrandIcon({ href }: { href: string }) {
+  const brand = cardBrand(href);
+  const [puffinFailed, setPuffinFailed] = useState(false);
+  if (brand === 'meridian' && !puffinFailed) {
+    return <span className="cms-card-brand cms-card-brand-meridian" aria-hidden="true"><img src={MERIDIAN_PUFFIN_SRC} alt="" width="44" height="44" loading="lazy" decoding="async" onError={() => setPuffinFailed(true)} /></span>;
+  }
+  const Icon = brand === 'meridian' ? Compass : brand === 'tripadvisor' ? Star : brand === 'google-maps' ? MapPin : Globe;
+  return <span className={`cms-card-brand cms-card-brand-${brand}`} aria-hidden="true"><Icon width={22} height={22} strokeWidth={2.2} /></span>;
+}
+
 function CardGrid({ document, section, language, titleTag, onNavigate }: SectionRendererProps) {
   if (section.type !== 'cardGrid') return null;
   const cards = section.cards.filter(card => card.pageId === undefined || document.pages.some(page => page.id === card.pageId && pageLocaleAvailable(document, page, language)));
@@ -210,7 +232,7 @@ function CardGrid({ document, section, language, titleTag, onNavigate }: Section
         {cards.map(card => {
           const face = <><CardFace document={document} image={card.image} language={language} sizes={imageSizes(document.theme.containerWidth, 'card', cards.length, section.variant === 'featured', card.image ? resolveImage(document, card.image, language)?.src : undefined)} badge={card.badge} title={card.title} description={card.description} />{blogMetadata(document, card.pageId, language) && <span className="cms-meta">{blogMetadata(document, card.pageId, language)}</span>}</>;
           if (card.href && isSafeCmsUrl(card.href) && card.href.startsWith('https://')) {
-            return <a key={card.id} className="cms-card cms-card-external" href={card.href} target="_blank" rel="noopener noreferrer">{face}<span className="cms-card-visit">{copyText(document, 'ui.card.visitWebsite', language)}<span aria-hidden="true"> ↗</span></span></a>;
+            return <a key={card.id} className="cms-card cms-card-external" href={card.href} target="_blank" rel="noopener noreferrer"><CardBrandIcon href={card.href} />{face}<span className="cms-card-visit">{copyText(document, 'ui.card.visitWebsite', language)}<span aria-hidden="true"> ↗</span></span></a>;
           }
           return card.pageId
             ? <InternalLink key={card.id} className="cms-card" data-page-id={card.pageId} href={pagePath(document, card.pageId, language)} onNavigate={() => onNavigate(card.pageId!)}>{face}</InternalLink>

@@ -84,6 +84,7 @@ export const Footer: React.FC<FooterProps> = ({ language, onNavigate, onOpenAdmi
                   height="20"
                   loading="lazy"
                   decoding="async"
+                  onError={(event) => { const img = event.currentTarget; img.style.display = 'none'; if (img.parentElement) img.parentElement.style.paddingLeft = '12px'; }}
                   style={{ display: 'block', borderRadius: '50%' }}
                 />
                 View on Meridian Dispatch

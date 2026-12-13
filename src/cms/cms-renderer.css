@@ -75,6 +75,14 @@ article.cms-card { cursor: default; }
 .cms-card-external { border-top: 3px solid var(--cms-accent); transition: box-shadow .2s ease, transform .2s ease; }
 .cms-card-external:hover { box-shadow: 0 .6rem 1.6rem rgb(28 37 36 / 10%); transform: translateY(-2px); }
 .cms-card-external .cms-card-body { align-content: start; flex: 1; }
+.cms-card-brand { align-items: center; border-radius: 999px; display: inline-flex; flex: none; height: 2.75rem; justify-content: center; margin: 1.15rem 1.25rem 0; overflow: hidden; width: 2.75rem; }
+.cms-card-brand img { display: block; height: 100%; object-fit: cover; width: 100%; }
+.cms-card-brand-meridian { background: #0E0E10; color: #fff; }
+.cms-card-brand-tripadvisor { background: #34E0A1; color: #000; }
+.cms-card-brand-tripadvisor svg { fill: currentColor; }
+.cms-card-brand-google-maps { background: #fff; border: 1px solid #DADCE0; color: #EA4335; }
+.cms-card-brand-google-maps svg { fill: #EA4335; stroke: #B31412; }
+.cms-card-brand-web { background: var(--cms-primary); color: #fff; }
 .cms-card-external .cms-card-copy { -webkit-line-clamp: 6; }
 .cms-card-visit { border-top: 1px solid var(--cms-card-border); color: var(--cms-primary); font-size: calc(.8rem * var(--cms-font-scale)); font-weight: 800; padding: .8rem 1.25rem; }
 .cms-card-external:hover .cms-card-visit { color: var(--cms-accent); }
