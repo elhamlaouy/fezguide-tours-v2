@@ -155,7 +155,6 @@ export async function run(ctx) {
     await s.check('change a tour price with the Pricing tool', async () => {
       await choosePage('daytrip-custom'); await ed.click('button[name=edit-page-pricing]'); await ed.waitForSelector('[data-price-editor]');
       await ed.fill('input[name=price-amount]', String(NEW_PRICE));
-      if (await ed.locator('select[name=price-estimates-decision]').count()) await ed.selectOption('select[name=price-estimates-decision]', 'remove');
       await ed.click('button[name=apply-price]'); await ed.waitForTimeout(300);
       await snap('02-pricing');
     });

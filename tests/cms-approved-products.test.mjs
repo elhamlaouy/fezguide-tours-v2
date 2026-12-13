@@ -163,8 +163,11 @@ test('approved product booking displays canonical live price currency and basis,
     assert.ok(booking, `${id}: approved sidebar carries its CMS section marker`);
     assert.ok(booking.textContent.includes('$321'), `${id}: canonical amount/currency`);
     assert.ok(booking.textContent.includes('per vehicle'), `${id}: canonical basis`);
-    assert.ok(booking.textContent.includes('1900 MAD'), `${id}: manual MAD equivalent`);
-    assert.ok(booking.textContent.includes('€170'), `${id}: manual EUR equivalent`);
+    // Equivalents are calculated from the main price ($321) with the backup rates (no fx-rates tag in this test page):
+    // 321 / 1.17 = €274, x 10.8 = 2963 -> 2965 MAD. Hand-typed stored numbers are ignored.
+    assert.ok(booking.textContent.includes('2965 MAD'), `${id}: calculated MAD equivalent`);
+    assert.ok(booking.textContent.includes('€274'), `${id}: calculated EUR equivalent`);
+    assert.ok(!booking.textContent.includes('1900 MAD') && !booking.textContent.includes('€170'), `${id}: stored equivalents are not shown`);
     assert.ok(!booking.textContent.includes('$191'), `${id}: stale primary-currency equivalent is omitted`);
     assert.ok(booking.querySelector(`button[data-cms-product-id="${id}"]`));
     assert.ok(booking.querySelector(`[data-price-product-id="${id}"]`), `${id}: visible price target supports immediate editing`);

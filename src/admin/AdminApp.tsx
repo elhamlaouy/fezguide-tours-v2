@@ -511,10 +511,10 @@ export function AdminApp({ language, onClose }: { language: 'en' | 'fr' | 'es'; 
       const product = current.products.find(item => item.id === id);
       if (!product) return current;
       const practicalInfo = { ...product.practicalInfo };
+      // The main price keeps its same-currency mirror; other currencies are calculated, so old typed ones are removed.
       for (const currency of PRICE_CURRENCIES) {
         if (currency === change.price.currency) practicalInfo[`price${currency}`] = change.price.amount;
-        else if (change.equivalents[currency] === undefined) delete practicalInfo[`price${currency}`];
-        else practicalInfo[`price${currency}`] = change.equivalents[currency];
+        else delete practicalInfo[`price${currency}`];
       }
       return syncEntityEdits(current, { ...current, products: current.products.map(item => item.id === id ? { ...item, price: change.price, practicalInfo } : item) }, { pricingOnly: true });
     });

@@ -176,7 +176,8 @@ serial('canonical price edits synchronise only the same currency and existing nu
  const after=setEditorPath(before,['products',id,'price','amount'],211);
  const product=after.products.find(p=>p.id===id);
  assert.equal(product.practicalInfo.priceEUR,211);
- assert.equal(product.practicalInfo.priceMAD,1900);assert.equal(product.practicalInfo.priceUSD,191);
+ // Other currencies are calculated from the main price, so no MAD/USD numbers are stored.
+ assert.equal(product.practicalInfo.priceMAD,undefined);assert.equal(product.practicalInfo.priceUSD,undefined);
  const facts=after.pages.find(p=>p.productId===id).sections.find(s=>s.id==='facts').items;
  assert.deepEqual(facts.at(-2).description,text('211 EUR'));
  assert.deepEqual(facts.at(-1),rows.at(-1));assert.equal(facts.length,rows.length);
@@ -219,17 +220,19 @@ serial('selected-page Pricing edits the canonical product, previews and saves on
  await click('[name="save-draft"]');
  assert.equal(saved.products.find(p=>p.id==='our-fez-tours').price.amount,211);
  assert.equal(saved.products.find(p=>p.id==='our-fez-tours').practicalInfo.priceEUR,211);
- assert.equal(saved.products.find(p=>p.id==='our-fez-tours').practicalInfo.priceMAD,1900);
+ assert.equal(saved.products.find(p=>p.id==='our-fez-tours').practicalInfo.priceMAD,undefined);
+ // The editor shows the calculated equivalents (backup rates here: 211 EUR x 10.8 = 2278.8 -> 2280 MAD, x 1.17 = $247).
+ assert.equal(document.querySelector('[data-price-automatic-value]').textContent,'≈ 2280 MAD · ≈ $247');
  assert.equal(validateCmsDocument(saved).valid,true);
  assert.deepEqual(saved.products.filter(p=>p.id!=='our-fez-tours'),doc.products.filter(p=>p.id!=='our-fez-tours'));
 });
 
-serial('Pricing changes currency and basis, explicitly removes approximate equivalents', async () => {
+serial('Pricing changes currency and basis; no hand-typed equivalents are stored', async () => {
  const doc=pricingDocument();let saved;
  installFetch(({url,method,body})=>method==='PUT'?(saved=body.document,{body:{version:3,draftRevision:3,published:false}}):url.endsWith('/revisions')?{body:{revisions:[]}}:{body:content(doc)});
  await render();await choose('[name="current-page"]','our-fez-tours');await click('[name="edit-page-pricing"]');
  await choose('[name="price-currency"]','USD');await choose('[name="price-basis"]','vehicle');await typeInto('[name="price-amount"]','225.5');
- await choose('[name="price-estimates-decision"]','remove');await click('[name="apply-price"]');
+ await click('[name="apply-price"]');
  assert.match(previewQuery('[data-price-product-id="our-fez-tours"]').textContent,/\$225.5 per vehicle/);
  await click('[name="save-draft"]');const p=saved.products.find(p=>p.id==='our-fez-tours');
  assert.deepEqual(p.price,{amount:225.5,currency:'USD',basis:'vehicle'});
@@ -245,24 +248,9 @@ serial('Pricing preserves a conflict on load and requires an explicit choice of 
  assert.equal(document.querySelector('[name="price-amount"]').disabled,true);
  await click('[name="save-draft"]');assert.equal(puts().length,0);assert.equal(doc.products.find(p=>p.id==='our-fez-tours').price.amount,170);
  await click('[name="use-compat-price"]');
- await choose('[name="price-estimates-decision"]','keep');await click('[name="apply-price"]');await click('[name="save-draft"]');
+ await click('[name="apply-price"]');await click('[name="save-draft"]');
  assert.equal(saved.products.find(p=>p.id==='our-fez-tours').price.amount,203);assert.equal(saved.products.find(p=>p.id==='our-fez-tours').practicalInfo.priceEUR,203);
  assert.equal(document.querySelector('[data-price-conflict]'),null);
-});
-
-serial('Pricing manual estimates stay editable while blank, validate, and apply without invented rates', async () => {
- const doc=pricingDocument();let saved;
- installFetch(({url,method,body})=>method==='PUT'?(saved=body.document,{body:{version:3,draftRevision:3,published:false}}):url.endsWith('/revisions')?{body:{revisions:[]}}:{body:content(doc)});
- await render('es');await choose('[name="current-page"]','our-fez-tours');await click('[name="edit-page-pricing"]');
- assert.equal(document.querySelector('[name="price-amount"]').closest('label').textContent,'Importe principal');
- await typeInto('[name="price-amount"]','');
- assert.equal(document.querySelector('[name="price-amount"]').getAttribute('aria-invalid'),'true');assert.ok(document.querySelector('[data-price-editor] [role="alert"]'));
- assert.equal(document.querySelector('[name="publish"]').disabled,true);assert.ok(previewQuery('[data-price-product-id="our-fez-tours"]').textContent.includes('170'));
- await typeInto('[name="price-amount"]','215');await typeInto('[name="price-estimate-MAD"]','');
- assert.ok(document.querySelector('[name="price-estimate-MAD"]'));
- await typeInto('[name="price-estimate-MAD"]','2350');await click('[data-remove-price-estimate="USD"]');
- await choose('[name="price-estimates-decision"]','updated');await click('[name="apply-price"]');await click('[name="save-draft"]');
- const p=saved.products.find(p=>p.id==='our-fez-tours');assert.equal(p.practicalInfo.priceMAD,2350);assert.equal(p.practicalInfo.priceUSD,undefined);assert.equal(p.price.amount,215);
 });
 
 serial('unapplied pricing survives workspace navigation and participates in the unsaved-change guard', async () => {
@@ -322,15 +310,6 @@ serial('choosing the canonical side of a conflict does not invent fact rows or o
  assert.deepEqual(saved.pages.find(p=>p.id===product.id).sections.find(s=>s.id==='facts').items,prior);
 });
 
-serial('removing manual estimates clears established numeric facts without undefined literal prices', async () => {
- const doc=pricingDocument();doc.pages.find(p=>p.id==='our-fez-tours').sections.find(s=>s.id==='facts').items.push({title:text('Price (MAD)'),description:text('1900 MAD')});let saved;
- installFetch(({url,method,body})=>method==='PUT'?(saved=body.document,{body:{version:3,draftRevision:3,published:false}}):url.endsWith('/revisions')?{body:{revisions:[]}}:{body:content(doc)});
- await render();await choose('[name="current-page"]','our-fez-tours');await click('[name="edit-page-pricing"]');await typeInto('[name="price-amount"]','214');await choose('[name="price-estimates-decision"]','remove');await click('[name="apply-price"]');await click('[name="save-draft"]');
- const row=saved.pages.find(p=>p.id==='our-fez-tours').sections.find(s=>s.id==='facts').items.at(-1);assert.deepEqual(row.description,text(''));
- assert.ok(!previewQuery().textContent.includes('undefined MAD'));
- assert.ok(!document.querySelector('[name="price-estimate-MAD"]'),'removed estimates must not remain in the next edit buffer');
-});
-
 serial('pricing projection does not create a facts section when the page has none', async () => {
  const before=createCmsSeed();const page=before.pages.find(p=>p.id==='our-fez-tours');page.sections=page.sections.filter(s=>s.id!=='facts');
  const after=setEditorPath(before,['products','our-fez-tours','price','amount'],228);
@@ -358,7 +337,7 @@ serial('price shortcut resolves the actual product after collection reorder with
  installFetch(({url,method,body})=>method==='PUT'?(saved=body.document,{body:{version:3,draftRevision:3,published:false}}):url.endsWith('/revisions')?{body:{revisions:[]}}:{body:content(doc)});
  await render();const target=previewQuery('[data-edit-price="our-fez-tours"]');assert.ok(target);assert.ok(!target.closest('.cms-product-card'),'shortcut must not be nested inside a product-card button');
  await act(async()=>target.click());await settle();
- await click('[data-array-move="products.0:down"]');await typeInto('[name="price-amount"]','231');await choose('[name="price-estimates-decision"]','keep');await click('[name="apply-price"]');await click('[name="save-draft"]');
+ await click('[data-array-move="products.0:down"]');await typeInto('[name="price-amount"]','231');await click('[name="apply-price"]');await click('[name="save-draft"]');
  assert.equal(saved.products[1].id,'our-fez-tours');assert.equal(saved.products[1].price.amount,231);assert.equal(saved.products[0].price.amount,130);
  assert.equal(document.querySelector('[name="current-page"]').value,'home');assert.equal(document.querySelectorAll('[data-workspace-tab]').length,7);
 });
@@ -367,7 +346,7 @@ serial('resolving a conflict updates established facts copied from the old canon
  const doc=pricingDocument();doc.products.find(p=>p.id==='our-fez-tours').practicalInfo.priceEUR=203;
  doc.pages.find(p=>p.id==='our-fez-tours').sections.find(s=>s.id==='facts').items.push({title:text('Price (EUR)'),description:text('170 EUR')});let saved;
  installFetch(({url,method,body})=>method==='PUT'?(saved=body.document,{body:{version:3,draftRevision:3,published:false}}):url.endsWith('/revisions')?{body:{revisions:[]}}:{body:content(doc)});
- await render();await choose('[name="current-page"]','our-fez-tours');await click('[name="edit-page-pricing"]');await click('[name="use-compat-price"]');await choose('[name="price-estimates-decision"]','keep');await click('[name="apply-price"]');await click('[name="save-draft"]');
+ await render();await choose('[name="current-page"]','our-fez-tours');await click('[name="edit-page-pricing"]');await click('[name="use-compat-price"]');await click('[name="apply-price"]');await click('[name="save-draft"]');
  assert.deepEqual(saved.pages.find(p=>p.id==='our-fez-tours').sections.find(s=>s.id==='facts').items.at(-1).description,text('203 EUR'));
 });
 
@@ -392,7 +371,7 @@ serial('in-flight rollback locks existing pricing and prevents opening another p
   try {
    await click('[name="edit-page-pricing"]');assert.equal(document.querySelector('[data-admin-status]').dataset.workspace,'history','rollback must not open pricing');
    assert.equal(document.querySelector('[name="price-amount"]').disabled,true,'in-flight rollback must lock an already mounted price editor');
-   await typeInto('[name="price-amount"]','');await click('[data-remove-price-estimate="MAD"]');
+   await typeInto('[name="price-amount"]','');
    assert.equal(document.querySelector('[name="cancel-price"]').disabled,true,'no pending buffer may be created during rollback');
    assert.equal(document.querySelector('[name="apply-price"]').disabled,true);
    await click('[data-open-pricing="daytrip-meknes"]');
@@ -419,7 +398,7 @@ serial('in-flight async import locks every existing pricing mutation and cannot 
   try {
    await click('[name="edit-page-pricing"]');assert.equal(document.querySelector('[data-admin-status]').dataset.workspace,'history','import must not open pricing');
    for(const control of document.querySelectorAll('[data-price-editor] input,[data-price-editor] select,[data-price-editor] button')) assert.equal(control.disabled,true,control.name||control.outerHTML);
-   await typeInto('[name="price-estimate-MAD"]','');await click('[data-add-price-estimate="USD"]');await click('[data-remove-price-estimate="MAD"]');await click('[name="use-compat-price"]');await click('[name="apply-price"]');await click('[name="cancel-price"]');
+   await click('[name="use-compat-price"]');await click('[name="apply-price"]');await click('[name="cancel-price"]');
    assert.equal(document.querySelector('[name="return-to-pricing"]'),null,'locked controls must not create a buffer');
    await click('[data-open-pricing="daytrip-meknes"]');assert.ok(document.querySelector(`[data-price-editor="${p.id}"]`));
   } finally {await act(async()=>release(JSON.stringify(next)));await settle();}
@@ -429,92 +408,24 @@ serial('in-flight async import locks every existing pricing mutation and cannot 
  } } finally {window.confirm=confirm;}
 });
 
-serial('keep existing estimates ignores edited buffers and refreshes the form from the applied document', async () => {
- const doc=pricingDocument();let saved;
- installFetch(({url,method,body})=>method==='PUT'?(saved=body.document,{body:{version:3,draftRevision:3,published:false}}):url.endsWith('/revisions')?{body:{revisions:[]}}:{body:content(doc)});
- await render();await choose('[name="current-page"]','our-fez-tours');await click('[name="edit-page-pricing"]');
- await typeInto('[name="price-amount"]','211');await typeInto('[name="price-estimate-MAD"]','2350');
- await choose('[name="price-estimates-decision"]','keep');await click('[name="apply-price"]');await click('[name="save-draft"]');
- assert.equal(saved.products.find(p=>p.id==='our-fez-tours').practicalInfo.priceMAD,1900,'Keep must preserve stored estimates, not the edited buffer');
- assert.equal(document.querySelector('[name="price-estimate-MAD"]').value,'1900');
- assert.equal(document.querySelector('[name="price-amount"]').value,'211');
-});
-
 serial('pricing operation lock retains an existing legitimate buffer and blocks every late form action', async () => {
- const {PriceEditor}=await import('../src/admin/PriceEditor.tsx');const doc=pricingDocument();delete doc.products.find(p=>p.id==='our-fez-tours').practicalInfo.priceUSD;
+ const {PriceEditor}=await import('../src/admin/PriceEditor.tsx');const doc=pricingDocument();
  let setLocked;let applied;let pending;
  function Harness() {const [locked,lock]=React.useState(false);setLocked=lock;return createElement(PriceEditor,{document:doc,productId:'our-fez-tours',language:'en',disabled:locked,onChange:(_id,change)=>{applied=change;},onPendingChange:value=>{pending=value;}});}
  if(root)await act(async()=>root.unmount());document.body.replaceChildren();const host=document.createElement('div');document.body.append(host);root=createRoot(host);
  await act(async()=>root.render(createElement(Harness)));
- await typeInto('[name="price-amount"]','211');await typeInto('[name="price-estimate-MAD"]','2350');await choose('[name="price-estimates-decision"]','updated');
- assert.deepEqual(applied,{price:{amount:211,currency:'EUR',basis:'person'},equivalents:{MAD:1900}},'typing the main price applies it and keeps estimates; the lock must not be required first');
+ await typeInto('[name="price-amount"]','211');
+ assert.deepEqual(applied,{price:{amount:211,currency:'EUR',basis:'person'}},'typing the main price applies it; the lock must not be required first');
+ assert.equal(pending,false);
  await act(async()=>setLocked(true));
  for(const control of document.querySelectorAll('[data-price-editor] input,[data-price-editor] select,[data-price-editor] button'))assert.equal(control.disabled,true,control.name||control.outerHTML);
- await typeInto('[name="price-amount"]','');await typeInto('[name="price-estimate-MAD"]','');await choose('[name="price-currency"]','USD');await choose('[name="price-basis"]','group');await choose('[name="price-estimates-decision"]','remove');
- await click('[data-add-price-estimate="USD"]');await click('[data-remove-price-estimate="MAD"]');await click('[name="apply-price"]');await click('[name="cancel-price"]');
- assert.deepEqual(applied.price,{amount:211,currency:'EUR',basis:'person'});assert.equal(pending,true,'the main price is applied, but the unapplied manual-equivalent buffer must remain guarded');
+ await typeInto('[name="price-amount"]','');await choose('[name="price-currency"]','USD');await choose('[name="price-basis"]','group');await click('[name="apply-price"]');await click('[name="cancel-price"]');
+ assert.deepEqual(applied.price,{amount:211,currency:'EUR',basis:'person'},'locked controls change nothing');
  await act(async()=>setLocked(false));
- assert.equal(document.querySelector('[name="price-amount"]').value,'211');assert.equal(document.querySelector('[name="price-estimate-MAD"]').value,'2350');
- assert.equal(document.querySelector('[name="price-currency"]').value,'EUR');assert.equal(document.querySelector('[name="price-basis"]').value,'person');assert.equal(document.querySelector('[name="price-estimates-decision"]').value,'updated');
- await click('[name="apply-price"]');assert.deepEqual(applied,{price:{amount:211,currency:'EUR',basis:'person'},equivalents:{MAD:2350}});
-});
-
-serial('estimate decisions distinguish saved values, edited additions/removals, blanks and a new base currency', async () => {
- const {PriceEditor}=await import('../src/admin/PriceEditor.tsx');
- for(const mutation of ['edit','add','remove','blank','remove-all','currency']) for(const decision of ['keep','updated','remove']) {
-  const doc=pricingDocument();const product=doc.products.find(p=>p.id==='our-fez-tours');
-  if(mutation==='add') delete product.practicalInfo.priceUSD;
-  let applied;const pending=[];
-  function Harness() {
-   const [current,setCurrent]=React.useState(doc);
-   return createElement(PriceEditor,{document:current,productId:product.id,language:'en',onPendingChange:value=>pending.push(value),onChange:(id,change)=>{
-    applied=change;
-    const next=structuredClone(current);const p=next.products.find(item=>item.id===id);p.price=change.price;
-    for(const currency of ['EUR','MAD','USD']) {delete p.practicalInfo[`price${currency}`];if(change.equivalents[currency]!==undefined)p.practicalInfo[`price${currency}`]=change.equivalents[currency];}
-    p.practicalInfo[`price${change.price.currency}`]=change.price.amount;setCurrent(next);
-   }});
-  }
-  if(root) await act(async()=>root.unmount());document.body.replaceChildren();const host=document.createElement('div');document.body.append(host);root=createRoot(host);
-  await act(async()=>root.render(createElement(Harness)));
-  await typeInto('[name="price-amount"]','211');
-  if(mutation==='edit') await typeInto('[name="price-estimate-MAD"]','2350');
-  if(mutation==='add') {await click('[data-add-price-estimate="USD"]');await typeInto('[name="price-estimate-USD"]','222');}
-  if(mutation==='remove'||mutation==='remove-all') await click('[data-remove-price-estimate="MAD"]');
-  if(mutation==='remove-all') await click('[data-remove-price-estimate="USD"]');
-  if(mutation==='blank') await typeInto('[name="price-estimate-MAD"]','');
-  if(mutation==='currency') {await choose('[name="price-currency"]','USD');await typeInto('[name="price-estimate-EUR"]','185');}
-  assert.ok(document.querySelector('[name="price-estimates-decision"]'),`${mutation}: stored estimates still need an explicit decision after main-price changes`);
-  await choose('[name="price-estimates-decision"]',decision);
-  if(mutation==='blank'&&decision==='updated') {assert.equal(document.querySelector('[name="apply-price"]').disabled,true);assert.equal(applied.price.amount,211);assert.equal(applied.equivalents.MAD,1900);continue;}
-  assert.equal(document.querySelector('[name="apply-price"]').disabled,false,`${mutation}/${decision}`);
-  await click('[name="apply-price"]');
-  let expected=mutation==='currency'?{EUR:211,MAD:1900}:{MAD:1900,...(mutation==='add'?{}:{USD:191})};
-  if(decision==='remove') expected={};
-  if(decision==='updated') {
-   if(mutation==='edit') expected.MAD=2350;
-   if(mutation==='add') expected.USD=222;
-   if(mutation==='remove'||mutation==='remove-all') delete expected.MAD;
-   if(mutation==='remove-all') delete expected.USD;
-   if(mutation==='currency') expected.EUR=185;
-  }
-  assert.deepEqual(applied.equivalents,expected,`${mutation}/${decision}`);
-  assert.deepEqual(applied.price,{amount:211,currency:mutation==='currency'?'USD':'EUR',basis:'person'});
-  for(const currency of ['EUR','MAD','USD'].filter(item=>item!==applied.price.currency)) {
-   const field=document.querySelector(`[name="price-estimate-${currency}"]`);
-   assert.equal(field?.value,expected[currency]===undefined?undefined:String(expected[currency]),`${mutation}/${decision}: refreshed ${currency}`);
-  }
-  assert.equal(pending.at(-1),false);
- }
-});
-
-serial('estimate-only changes apply deliberately without an unnecessary main-price review', async () => {
- const doc=pricingDocument();let saved;
- installFetch(({url,method,body})=>method==='PUT'?(saved=body.document,{body:{version:3,draftRevision:3,published:false}}):url.endsWith('/revisions')?{body:{revisions:[]}}:{body:content(doc)});
- await render();await choose('[name="current-page"]','our-fez-tours');await click('[name="edit-page-pricing"]');
- await typeInto('[name="price-estimate-MAD"]','2350');assert.equal(document.querySelector('[name="price-estimates-decision"]')?.value,'updated');
- await click('[name="apply-price"]');await click('[name="save-draft"]');
- assert.equal(saved.products.find(p=>p.id==='our-fez-tours').practicalInfo.priceMAD,2350);
- assert.deepEqual(saved.products.find(p=>p.id==='our-fez-tours').price,doc.products.find(p=>p.id==='our-fez-tours').price);
+ assert.equal(document.querySelector('[name="price-amount"]').value,'211');
+ assert.equal(document.querySelector('[name="price-currency"]').value,'EUR');assert.equal(document.querySelector('[name="price-basis"]').value,'person');
+ await typeInto('[name="price-amount"]','');assert.equal(pending,true,'a blank amount stays a private, guarded buffer');assert.deepEqual(applied.price,{amount:211,currency:'EUR',basis:'person'});
+ await typeInto('[name="price-amount"]','215');assert.equal(pending,false);assert.deepEqual(applied,{price:{amount:215,currency:'EUR',basis:'person'}});
 });
 
 serial('unapplied pricing locks document replacement so imports or rollback cannot strand a stale price buffer', async () => {
@@ -524,4 +435,17 @@ serial('unapplied pricing locks document replacement so imports or rollback cann
  assert.equal(document.querySelector('[name="import-draft"]').disabled,true);
  await click('[name="return-to-pricing"]');await click('[name="cancel-price"]');
  await reveal('[name="rollback"]');assert.equal(document.querySelector('[name="rollback"]').disabled,false);
+});
+
+serial('Pricing shows the other currencies as calculated, read-only equivalents that follow the typed price', async () => {
+ const {PriceEditor}=await import('../src/admin/PriceEditor.tsx');const doc=pricingDocument();
+ if(root)await act(async()=>root.unmount());document.body.replaceChildren();const host=document.createElement('div');document.body.append(host);root=createRoot(host);
+ await act(async()=>root.render(createElement(PriceEditor,{document:doc,productId:'our-fez-tours',language:'en',onChange(){},onPendingChange(){}})));
+ const value=()=>document.querySelector('[data-price-automatic-value]').textContent;
+ assert.equal(value(),'≈ 1835 MAD · ≈ $199','170 EUR with the backup rates');
+ assert.equal(document.querySelectorAll('[data-price-editor] input').length,1,'only the main amount is typed');
+ await typeInto('[name="price-amount"]','30');assert.equal(value(),'≈ 325 MAD · ≈ $35');
+ await choose('[name="price-currency"]','MAD');assert.equal(value(),'≈ €3 · ≈ $3');
+ await typeInto('[name="price-amount"]','');assert.equal(value(),'—');
+ assert.match(document.querySelector('[data-price-automatic]').textContent,/today’s exchange rates/);
 });

@@ -202,8 +202,10 @@ test('products remain separate from editorial guides and retain approved Fez pri
   assert.deepEqual(seed.products.map(p => p.id), ['our-fez-tours', ...DAY_TRIPS_PILLARS.map(p => p.id), 'our-food-tours']);
   const fez = seed.products.find(p => p.id === 'our-fez-tours');
   assert.deepEqual(fez.price, { amount: 170, currency: 'EUR', basis: 'person' });
-  assert.equal(fez.practicalInfo.priceMAD, 1900);
-  assert.equal(fez.practicalInfo.priceUSD, 191);
+  // MAD/USD equivalents are calculated from the price with the day's rates, never stored.
+  assert.equal(fez.practicalInfo.priceMAD, undefined);
+  assert.equal(fez.practicalInfo.priceUSD, undefined);
+  assert.equal(fez.practicalInfo.priceEUR, 170, 'the EUR mirror of the main price stays');
   for (const id of ['food-tasting-walk', 'food-culture-life', 'food-markets-souks', 'food-traditional-fassi', 'tips-plan-trip', 'tips-getting-around', 'tips-practical', 'about']) {
     const page = seed.pages.find(p => p.id === id);
     assert.equal(page.kind, 'editorial');
