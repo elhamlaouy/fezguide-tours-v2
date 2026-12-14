@@ -221,8 +221,8 @@ serial('selected-page Pricing edits the canonical product, previews and saves on
  assert.equal(saved.products.find(p=>p.id==='our-fez-tours').price.amount,211);
  assert.equal(saved.products.find(p=>p.id==='our-fez-tours').practicalInfo.priceEUR,211);
  assert.equal(saved.products.find(p=>p.id==='our-fez-tours').practicalInfo.priceMAD,undefined);
- // The editor shows the calculated equivalents (backup rates here: 211 EUR x 10.8 = 2278.8 -> 2280 MAD, x 1.17 = $247).
- assert.equal(document.querySelector('[data-price-automatic-value]').textContent,'≈ 2280 MAD · ≈ $247');
+ // The editor shows the calculated equivalents (backup rates here: 211 EUR x 11 = 2321 -> 2320 MAD, x 1.08 = $228).
+ assert.equal(document.querySelector('[data-price-automatic-value]').textContent,'≈ 2320 MAD · ≈ $228');
  assert.equal(validateCmsDocument(saved).valid,true);
  assert.deepEqual(saved.products.filter(p=>p.id!=='our-fez-tours'),doc.products.filter(p=>p.id!=='our-fez-tours'));
 });
@@ -442,9 +442,9 @@ serial('Pricing shows the other currencies as calculated, read-only equivalents 
  if(root)await act(async()=>root.unmount());document.body.replaceChildren();const host=document.createElement('div');document.body.append(host);root=createRoot(host);
  await act(async()=>root.render(createElement(PriceEditor,{document:doc,productId:'our-fez-tours',language:'en',onChange(){},onPendingChange(){}})));
  const value=()=>document.querySelector('[data-price-automatic-value]').textContent;
- assert.equal(value(),'≈ 1835 MAD · ≈ $199','170 EUR with the backup rates');
+ assert.equal(value(),'≈ 1870 MAD · ≈ $184','170 EUR with the backup rates');
  assert.equal(document.querySelectorAll('[data-price-editor] input').length,1,'only the main amount is typed');
- await typeInto('[name="price-amount"]','30');assert.equal(value(),'≈ 325 MAD · ≈ $35');
+ await typeInto('[name="price-amount"]','30');assert.equal(value(),'≈ 330 MAD · ≈ $32');
  await choose('[name="price-currency"]','MAD');assert.equal(value(),'≈ €3 · ≈ $3');
  await typeInto('[name="price-amount"]','');assert.equal(value(),'—');
  assert.match(document.querySelector('[data-price-automatic]').textContent,/today’s exchange rates/);

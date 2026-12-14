@@ -19,6 +19,7 @@ const { CmsPreviewProvider } = await import('../src/context/CmsContext.tsx');
 const { Navbar } = await import('../src/components/Navbar.tsx');
 const { Footer } = await import('../src/components/Footer.tsx');
 const { buildSnapshot } = await import('../worker/ssr-snapshot.ts');
+const { withRate, pageRates } = await import('../src/cms/exchange-rates.ts');
 const { createCmsSeed } = await import('../src/cms/seed.ts');
 const { pageLocaleAvailable } = await import('../src/cms/render-utils.ts');
 const { pagePath } = await import('../src/cms/routing.ts');
@@ -39,7 +40,8 @@ function compare(document, label) {
   for (const page of document.pages) for (const language of ['en', 'fr', 'es']) {
     if (!pageLocaleAvailable(document, page, language)) continue;
     pages++;
-    const snapshot = buildSnapshot(document, page, language);
+    // The Worker fills "{rate}" with the day's rate before sending (worker/seo.ts); the client uses the same rate.
+    const snapshot = withRate(buildSnapshot(document, page, language), pageRates());
     const client = clientHtml(document, page.id, language);
     const visible = ` ${textNodes(client).join(' ')} `;
     const missing = textNodes(snapshot).filter(node => !visible.includes(node));

@@ -64,3 +64,21 @@ test('with not_found_handling "none" the worker serves the app shell for page ro
  }
  assert.equal((await worker.fetch(new Request('https://site.example/admin',{method:'POST'}),env)).status,401,'admin writes still need Access');
 });
+
+test('the app shell (the editor page) carries the day\'s exchange rates like public pages; other files are untouched', async () => {
+ const { resetRatesForTests } = await import('../worker/exchange-rates.ts');
+ const rates = { date: '2026-12-14', eur: { mad: 11.01, usd: 1.079 } };
+ resetRatesForTests({ fetch: async () => new Response(JSON.stringify(rates)), now: () => 1_000_000 });
+ try {
+  const files={'/index.html':'<!doctype html><html><body>Shell</body></html>','/manifest.json':'{}'};
+  const env={ASSETS:{fetch:async request=>{const p=new URL(request.url).pathname;return p in files?new Response(files[p],{headers:{'Content-Type':p==='/index.html'?'text/html':'application/json','ETag':'"abc"','Content-Length':String(files[p].length)}}):new Response(null,{status:404});}}};
+  const shell=await worker.fetch(new Request('https://site.example/any-route'),env);
+  const html=await shell.text();
+  assert.match(html,/Shell<script id="fx-rates" type="application\/json">\{"date":"2026-12-14","mad":11.01,"usd":1.079\}<\/script>\n<\/body>/);
+  assert.equal(shell.headers.get('Cache-Control'),'no-store','fresh rates, never a stale cached copy');
+  assert.equal(shell.headers.get('ETag'),null);
+  assert.match(shell.headers.get('Content-Security-Policy'),/default-src 'self'/);
+  const manifest=await worker.fetch(new Request('https://site.example/manifest.json'),env);
+  assert.equal(await manifest.text(),'{}');assert.equal(manifest.headers.get('ETag'),'"abc"');
+ } finally { resetRatesForTests(); }
+});

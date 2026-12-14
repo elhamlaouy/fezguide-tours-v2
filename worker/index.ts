@@ -1,6 +1,7 @@
 import { validateCmsDocument } from '../src/cms/schema';
 import { createCmsHandler, isCmsAdminPath, type CmsRoutesEnv } from './cms-routes';
 import { publicSeoResponse } from './seo';
+import { currentRates, ratesScript } from './exchange-rates';
 import { canonicalOrigin } from '../src/cms/seo';
 
 interface KVNamespaceReader {
@@ -54,6 +55,19 @@ function publicCmsData(raw: string): JsonRecord {
 
   const { bookings: _privateBookings, ...publicData } = parsed as JsonRecord;
   return publicData;
+}
+
+/**
+ * The app shell (the /admin editor, or any page while nothing is published) gets the day's exchange rates too, so
+ * the editor's Pricing tool and live preview show the same MAD/USD amounts as the public pages. Returns undefined for
+ * anything that is not a successful HTML GET. Shared with the local preview launcher (scripts/cms-preview.mjs).
+ */
+export async function shellWithRates(request: Request, response: Response, headers: Headers = new Headers(response.headers), ctx?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response | undefined> {
+  if (request.method !== 'GET' || !response.ok || !(response.headers.get('Content-Type') ?? '').includes('text/html')) return undefined;
+  const html = (await response.text()).replace(/<\/body\s*>/i, `${ratesScript(await currentRates(ctx))}\n</body>`);
+  for (const name of ['Content-Length', 'ETag', 'Last-Modified']) headers.delete(name);
+  headers.set('Cache-Control', 'no-store');
+  return new Response(html, { status: response.status, statusText: response.statusText, headers });
 }
 
 export default {
@@ -165,6 +179,9 @@ export default {
         headers.set(name, value);
       }
       headers.set('Strict-Transport-Security', 'max-age=31536000');
+
+      const shell = await shellWithRates(request, assetResponse, headers, ctx);
+      if (shell) return shell;
 
       return new Response(assetResponse.body, {
         status: assetResponse.status,

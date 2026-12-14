@@ -261,3 +261,23 @@ test('JavaScript browsers see only the header while the app loads; the snapshot 
   assert.doesNotMatch(css.replace(/@media \(scripting: enabled\) \{[\s\S]*$/, ''), /visibility: hidden|display:\s*none/);
   assert.match(css, /\.ssr-brand::before \{ background: url\(\/favicon\.svg\)/);
 });
+
+test('public pages carry the day\'s rates: tour equivalents and the Travel Tips "{rate}" sentence use the same rate', async () => {
+  const { resetRatesForTests } = await import('../worker/exchange-rates.ts');
+  resetRatesForTests({ fetch: async () => new Response(JSON.stringify({ date: '2026-12-14', eur: { mad: 11.01, usd: 1.079 } })), now: () => 1_000_000 });
+  const { sqlite, store, call } = fixture();
+  try {
+    clearSnapshotCache();
+    await store.saveDraft(createCmsSeed(), 0, 'fixture');
+    await store.publish(1, 'fixture');
+    const tips = await (await call('/travel-tips')).text();
+    assert.ok(!tips.includes('{rate}'), 'no raw placeholder reaches visitors or crawlers');
+    assert.ok(rootOf(tips).includes('Approximate conversion: 1 EUR ≈ 11.01 MAD'), 'server HTML shows the rate');
+    assert.match(tips, /"description":\{"en":"Approximate conversion: 1 EUR ≈ 11.01 MAD"/, 'embedded data shows the rate');
+    assert.match(tips, /<script id="fx-rates" type="application\/json">\{"date":"2026-12-14","mad":11.01,"usd":1.079\}<\/script>/);
+    const tour = await (await call('/our-fez-tours')).text();
+    assert.match(tour, /<script id="fx-rates" type="application\/json">\{"date":"2026-12-14","mad":11.01,"usd":1.079\}<\/script>/);
+    // The editor keeps the placeholder in the stored text, so the owner can still edit the sentence.
+    assert.equal((await store.read()).document.pages.find(p => p.id === 'travel-tips').sections.find(s => s.id === 'currency-estimator').items[0].description.en, 'Approximate conversion: 1 EUR ≈ {rate} MAD');
+  } finally { sqlite.close(); clearSnapshotCache(); resetRatesForTests(); }
+});
