@@ -1,4 +1,5 @@
 import { businessContactHref } from '../cms/business-contact';
+import { pageRates, withRate } from '../cms/exchange-rates';
 import { pagePath } from '../cms/routing';
 import React, { useState } from 'react';
 import { Language, SectionPillar } from '../types';
@@ -36,7 +37,9 @@ export const TravelTipsPage: React.FC<TravelTipsPageProps> = ({
   const imageSource = (mediaId: string | undefined) => document?.media.find(media => media.id === mediaId)?.src;
   const [eurAmount, setEurAmount] = useState<number>(50);
 
-  const madAmount = Math.round(eurAmount * 10.8);
+  // Same day's rate as the tour prices (src/cms/exchange-rates.ts).
+  const rates = pageRates();
+  const madAmount = Math.round(eurAmount * rates.mad);
 
   const travelTipsPillars: SectionPillar[] = document ? (overview?.cards ?? []).flatMap(card => {
     const target = tours.find(tour => tour.id === card.pageId && tour.published !== false);
@@ -216,7 +219,7 @@ export const TravelTipsPage: React.FC<TravelTipsPageProps> = ({
                   {document ? currency?.title?.[language] ?? '' : (language === 'es' ? "Conversor rápido de moneda" : 'Quick Currency Estimator')}
                 </h3>
                 <p className="text-xs text-[#52605E]">
-                  {document ? currency?.items[0]?.description[language] ?? '' : (language === 'es' ? "Conversión aproximada: 1 EUR ≈ 10.8 MAD" : 'Approximate conversion: 1 EUR ≈ 10.8 MAD')}
+                  {withRate(document ? currency?.items[0]?.description[language] ?? '' : (language === 'es' ? "Conversión aproximada: 1 EUR ≈ {rate} MAD" : 'Approximate conversion: 1 EUR ≈ {rate} MAD'), rates)}
                 </p>
               </div>
             </div>

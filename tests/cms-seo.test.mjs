@@ -164,7 +164,8 @@ test('missing published content preserves actual asset fallback; store failure i
   const { sqlite, env, call, assets } = fixture();
   try {
     const fallback = await call('/fr/about');
-    assert.equal(await fallback.text(), template);
+    // The app shell is the real template plus the day's exchange rates (used by tour prices and the editor).
+    assert.equal((await fallback.text()).replace(/<script id="fx-rates" type="application\/json">[^<]*<\/script>\n/, ''), template);
     assert.deepEqual(assets, ['/fr/about']);
     env.CMS_DB.prepare = () => { throw new Error('store unavailable'); };
     assert.equal((await call('/about')).status, 503);

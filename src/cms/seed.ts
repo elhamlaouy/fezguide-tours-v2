@@ -514,9 +514,9 @@ const LANDING_COPY: Record<"home" | "fez" | "dayTrips" | "foodTours" | "travelTi
       "es": "Conversor rápido de moneda"
     },
     {
-      "en": "Approximate conversion: 1 EUR ≈ 10.8 MAD",
-      "fr": "Approximate conversion: 1 EUR ≈ 10.8 MAD",
-      "es": "Conversión aproximada: 1 EUR ≈ 10.8 MAD"
+      "en": "Approximate conversion: 1 EUR ≈ {rate} MAD",
+      "fr": "Approximate conversion: 1 EUR ≈ {rate} MAD",
+      "es": "Conversión aproximada: 1 EUR ≈ {rate} MAD"
     },
     {
       "en": "Amount in EUR:",

@@ -173,6 +173,49 @@ WHERE ${pointerGuard('cms_documents', base)}
   AND EXISTS (SELECT 1 FROM cms_revisions WHERE version = ${next} AND source_revision = ${base} AND kind = 'publish' AND actor = ${actor});`;
 }
 
+const RATE_SENTENCE = /1 EUR ≈ \d+(?:[.,]\d+)? MAD/g;
+/** Where the Travel Tips currency estimator keeps its "1 EUR ≈ … MAD" sentence, if the document has it. */
+function travelTipsRateTarget(document: CmsDocument) {
+  const page = document.pages.findIndex(item => item.id === 'travel-tips');
+  const section = page < 0 ? -1 : document.pages[page].sections.findIndex(item => item.id === 'currency-estimator');
+  const target = section < 0 ? undefined : document.pages[page].sections[section];
+  return target?.type === 'practicalInfo' && target.items[0] ? { page, section, description: target.items[0].description } : undefined;
+}
+
+/**
+ * Replaces the typed rate in the Travel Tips sentence ("1 EUR ≈ 10.8 MAD") with the {rate} placeholder, which the
+ * site fills with the day's rate. Pure and idempotent; nothing else changes.
+ */
+export function useRateTokenInTravelTips(document: CmsDocument): CmsDocument {
+  const next = structuredClone(document);
+  const target = travelTipsRateTarget(next);
+  if (!target) return next;
+  for (const language of ['en', 'fr', 'es'] as const) target.description[language] = target.description[language]?.replace(RATE_SENTENCE, '1 EUR ≈ {rate} MAD') ?? target.description[language];
+  return next;
+}
+
+/** Apply statements (one D1 call), guarded: no-op unless `base` is live and unedited and the sentence is unchanged. */
+export function buildRateTokenSql(document: CmsDocument, options: PatchSqlOptions): string {
+  const base = asRevision(options.base);
+  const before = travelTipsRateTarget(document);
+  const after = travelTipsRateTarget(useRateTokenInTravelTips(document));
+  if (!before || !after || JSON.stringify(before.description) === JSON.stringify(after.description)) throw new Error('No typed rate in the Travel Tips sentence: nothing to apply');
+  const path = `$.pages[${before.page}].sections[${before.section}].items[0].description`;
+  const actor = literal(options.actor ?? LIVE_PATCH_ACTOR);
+  const next = base + 1;
+  return `INSERT INTO cms_revisions (version, document, kind, actor, created_at, source_revision)
+SELECT ${next}, json_set(r.document, '${path}', json(${literal(JSON.stringify(after.description))})), 'publish', ${actor}, ${literal(options.now ?? new Date().toISOString())}, ${base}
+FROM cms_documents d JOIN cms_revisions r ON r.version = d.published_revision
+WHERE ${pointerGuard('d', base)}
+  AND json_extract(r.document, '${path.replace('.description', '')}.description') IS NOT NULL
+  AND json(json_extract(r.document, '${path}')) = json(${literal(JSON.stringify(before.description))})
+  AND json_extract(r.document, '$.pages[${before.page}].id') = 'travel-tips'
+  AND EXISTS (SELECT 1 FROM cms_revision_budget WHERE id = 1);
+UPDATE cms_documents SET version = ${next}, draft_revision = ${next}, published_revision = ${next}
+WHERE ${pointerGuard('cms_documents', base)}
+  AND EXISTS (SELECT 1 FROM cms_revisions WHERE version = ${next} AND source_revision = ${base} AND kind = 'publish' AND actor = ${actor});`;
+}
+
 /** Optional: the exact retention prune CmsStore runs after every save (keeps the newest 100 revisions). */
 export const RETENTION_PRUNE_SQL = `DELETE FROM cms_revisions
 WHERE version <= (SELECT version FROM cms_documents WHERE id = 1) - 100

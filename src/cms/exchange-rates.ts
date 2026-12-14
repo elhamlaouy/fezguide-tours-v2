@@ -8,8 +8,8 @@ export type FxCurrency = 'EUR' | 'MAD' | 'USD';
 /** Units of each currency for 1 EUR, and the day the rates are for (YYYY-MM-DD). */
 export interface FxRates { date: string; mad: number; usd: number }
 
-/** Backup only, used when no fetched rates are available. Mid-December 2026 levels. */
-export const FALLBACK_RATES: FxRates = { date: 'fallback', mad: 10.8, usd: 1.17 };
+/** Backup only, used when no fetched rates are available. Live rates on 13 December 2026: 1 EUR = 11.01 MAD = 1.079 USD. */
+export const FALLBACK_RATES: FxRates = { date: 'fallback', mad: 11, usd: 1.08 };
 
 /** Accept only plausible rates: a broken or hostile response can never show absurd prices. */
 export function validRates(value: unknown): value is FxRates {
@@ -36,6 +36,11 @@ export function priceEquivalents(product: Pick<CmsProduct, 'price'> | undefined,
     return currency === 'EUR' ? `≈ €${value}` : currency === 'USD' ? `≈ $${value}` : `≈ ${value} MAD`;
   }).join(' · ');
 }
+
+/** Owner text can say "1 EUR ≈ {rate} MAD": the site writes the day's EUR->MAD rate there (e.g. 11.01). */
+export const RATE_TOKEN = '{rate}';
+export const formatRate = (rates: FxRates) => rates.mad.toFixed(2);
+export const withRate = (text: string, rates: FxRates) => text.split(RATE_TOKEN).join(formatRate(rates));
 
 /** Products no longer store hand-typed MAD/USD equivalents: they are calculated. EUR stays (main-price mirror). */
 export function withoutStoredEquivalents<T extends Pick<CmsProduct, 'practicalInfo'>>(product: T): T {

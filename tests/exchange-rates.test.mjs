@@ -20,7 +20,7 @@ function fakeFetch(handlers) {
 
 test('equivalents are calculated from the main price: MAD to the nearest 5, EUR and USD to the nearest 1', () => {
   assert.equal(priceEquivalents({ price: { amount: 30, currency: 'EUR', basis: 'person' } }, TODAY), '≈ 320 MAD · ≈ $32');
-  assert.equal(priceEquivalents({ price: { amount: 30, currency: 'EUR', basis: 'person' } }, FALLBACK_RATES), '≈ 325 MAD · ≈ $35');
+  assert.equal(priceEquivalents({ price: { amount: 30, currency: 'EUR', basis: 'person' } }, FALLBACK_RATES), '≈ 330 MAD · ≈ $32');
   assert.equal(priceEquivalents({ price: { amount: 180, currency: 'EUR', basis: 'vehicle' } }, TODAY), '≈ 1910 MAD · ≈ $194');
   // Other base currencies convert through EUR, and the price's own currency is never repeated.
   assert.equal(priceEquivalents({ price: { amount: 1000, currency: 'MAD', basis: 'group' } }, TODAY), '≈ €94 · ≈ $102');
@@ -172,5 +172,46 @@ test('live cleanup removes stored MAD/USD equivalents with SQL that equals the p
     assert.equal(validateCmsDocument(stored, { parsedJson: true, sizeCheckedByCaller: true }).valid, true);
     sqlite.exec(buildRollbackSql({ base: BASE }));
     assert.equal(sqlite.prepare('SELECT document FROM cms_revisions WHERE version = ?').get(pointer()).document, raw, 'rollback restores the original');
+  } finally { sqlite.close(); }
+});
+
+test('"{rate}" in owner text becomes the day\'s rate with two decimals', async () => {
+  const { withRate, formatRate } = await import('../src/cms/exchange-rates.ts');
+  assert.equal(formatRate(TODAY), '10.62');
+  assert.equal(withRate('Approximate conversion: 1 EUR ≈ {rate} MAD ({rate})', TODAY), 'Approximate conversion: 1 EUR ≈ 10.62 MAD (10.62)');
+  assert.equal(withRate('No placeholder', TODAY), 'No placeholder');
+});
+
+test('live cleanup turns the typed Travel Tips rate into {rate} with SQL equal to the function, guarded and reversible', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const { readFileSync } = await import('node:fs');
+  const { createCmsSeed } = await import('../src/cms/seed.ts');
+  const { validateCmsDocument } = await import('../src/cms/schema.ts');
+  const { useRateTokenInTravelTips, buildRateTokenSql, buildRollbackSql } = await import('../src/cms/live-patches.ts');
+  const live = createCmsSeed();
+  const item = () => live.pages.find(p => p.id === 'travel-tips').sections.find(s => s.id === 'currency-estimator').items[0];
+  item().description = { en: 'Approximate conversion: 1 EUR ≈ 10.8 MAD', fr: 'Approximate conversion: 1 EUR ≈ 10.8 MAD', es: 'Conversión aproximada: 1 EUR ≈ 10,8 MAD' };
+  const expected = useRateTokenInTravelTips(live);
+  const after = expected.pages.find(p => p.id === 'travel-tips').sections.find(s => s.id === 'currency-estimator').items[0].description;
+  assert.deepEqual(after, { en: 'Approximate conversion: 1 EUR ≈ {rate} MAD', fr: 'Approximate conversion: 1 EUR ≈ {rate} MAD', es: 'Conversión aproximada: 1 EUR ≈ {rate} MAD' });
+  assert.deepEqual(useRateTokenInTravelTips(expected), expected, 'idempotent');
+  assert.throws(() => buildRateTokenSql(expected, { base: 9 }), /nothing to apply/);
+  const BASE = 347, raw = JSON.stringify(live), sqlite = new DatabaseSync(':memory:');
+  try {
+    for (const name of ['0004_cms_schema.sql', '0005_cms_media.sql', '0006_cms_budgets.sql', '0007_cms_revision_budget_300mb.sql', '0008_cms_revision_retention.sql']) sqlite.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
+    sqlite.prepare("INSERT INTO cms_revisions VALUES (?, ?, 'publish', 'owner', 'x', NULL)").run(BASE, raw);
+    sqlite.prepare('UPDATE cms_documents SET version = ?, draft_revision = ?, published_revision = ? WHERE id = 1').run(BASE, BASE, BASE);
+    const pointer = () => sqlite.prepare('SELECT published_revision AS p FROM cms_documents WHERE id = 1').get().p;
+    // The owner already changed the sentence: the guard refuses to overwrite it.
+    const edited = structuredClone(live); edited.pages.find(p => p.id === 'travel-tips').sections.find(s => s.id === 'currency-estimator').items[0].description.en = 'Approximate conversion: 1 EUR ≈ 9 MAD';
+    sqlite.exec(buildRateTokenSql(edited, { base: BASE }));
+    assert.equal(pointer(), BASE);
+    sqlite.exec(buildRateTokenSql(live, { base: BASE }));
+    assert.equal(pointer(), BASE + 1);
+    const stored = JSON.parse(sqlite.prepare('SELECT document FROM cms_revisions WHERE version = ?').get(BASE + 1).document);
+    assert.deepEqual(stored, expected, 'SQL result deep-equals the function result');
+    assert.equal(validateCmsDocument(stored).valid, true);
+    sqlite.exec(buildRollbackSql({ base: BASE }));
+    assert.equal(sqlite.prepare('SELECT document FROM cms_revisions WHERE version = ?').get(pointer()).document, raw);
   } finally { sqlite.close(); }
 });
